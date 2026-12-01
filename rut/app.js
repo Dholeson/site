@@ -257,6 +257,8 @@ function completeAction(action, pdayHint) {
   let target = null;
   if (todays.action === action && !S.resolution(state, day.pday) && (!pdayHint || pdayHint === day.pday)) {
     target = day.pday;
+  } else if (day.ahead && cardOf(day.ahead).action === action && !S.resolution(state, day.ahead) && (!pdayHint || pdayHint === day.ahead)) {
+    target = day.ahead;
   } else {
     const open = S.stillOpen(state, day.pday + 1).find(d => d.action === action && (!pdayHint || d.day === pdayHint));
     if (open) target = open.day;
@@ -451,35 +453,41 @@ function checkinStrip(day) {
     filled ? h("button", { class: "link", onclick: () => { checkinStrip.editing = false; render(); } }, "Done") : null);
 }
 
-function orderCard(key, day) {
-  const card = cardOf(day.pday);
-  const res = S.resolution(state, day.pday);
-  const phase = P.phaseFor(day.pday);
-  const maint = day.pday > P.PROGRAM_DAYS;
-  const eyebrow = maint ? `Maintenance · day ${day.pday}` : `Day ${day.pday} of ${P.PROGRAM_DAYS} · ${phase.name}`;
+// The order card for a program day: today's (pday = day.pday), or one pulled
+// forward with "Get ahead". `last` marks the bottom order card, which shows
+// what's next.
+function orderCard(key, day, pday = day.pday, { last = true } = {}) {
+  const ahead = pday !== day.pday;
+  const card = cardOf(pday);
+  const res = S.resolution(state, pday);
+  const phase = P.phaseFor(pday);
+  const maint = pday > P.PROGRAM_DAYS;
+  const eyebrow = ahead ? `Getting ahead · day ${pday} of ${P.PROGRAM_DAYS}`
+    : maint ? `Maintenance · day ${pday}` : `Day ${pday} of ${P.PROGRAM_DAYS} · ${phase.name}`;
   const round = state.program.round;
   const sk = G.SKILL[G.skillOfCard(card)];
 
   const resolve = how => {
-    const got = commit(() => finishOrder(day.pday, how, key));
-    if (timer && timer.key === key) stopTimer();
+    const got = commit(() => finishOrder(pday, how, key));
+    if (timer && timer.key === key && timer.pday === pday) stopTimer();
     if (how === "skip") praise("skip");
-    else reward(how === "done" ? "order" : "floorVersion", got);
+    else reward(how === "done" ? (ahead ? "ahead" : "order") : "floorVersion", got);
   };
 
-  const progress = h("div", { class: "dots", "aria-hidden": "true" },
+  const progress = ahead ? null : h("div", { class: "dots", "aria-hidden": "true" },
     Array.from({ length: P.PROGRAM_DAYS }, (_, i) => {
       const r = S.resolution(state, i + 1);
-      return h("span", { class: `d${r ? ` ${r.how}` : ""}${i + 1 === day.pday ? " now" : ""}` });
+      return h("span", { class: `d${r ? ` ${r.how}` : ""}${i + 1 === pday ? " now" : ""}` });
     }));
 
   if (res) {
-    const next = P.cardFor(day.pday + 1, state.profile, null, ratings());
+    const next = P.cardFor(S.nextPday(state), state.profile, null, ratings());
     const word = res.how === "done" ? "Done" : res.how === "floor" ? "Floor version done" : "Skipped";
     const ck = P.cardKey(card);
     const rated = ratings()[ck] && ratings()[ck].v;
     const rate = v => commit(() => { state.ratings[ck] = { u: stamp(), v: rated === v ? 0 : v }; }) || toast(v > 0 ? "Noted: more like this." : "Noted: it won't come back in your rotation.");
-    const extraId = `x:${round}:${day.pday}`;
+    const extraId = `x:${round}:${pday}`;
+    const aheadTo = !ahead ? S.aheadPday(state, day) : null;
     return h("section", { class: `card order resolved ${res.how}` },
       h("p", { class: "eyebrow" }, eyebrow),
       maint ? null : progress,
@@ -495,10 +503,13 @@ function orderCard(key, day) {
         h("span", { class: "muted small" }, "Playtest this order:"),
         h("button", { class: `thumb${rated > 0 ? " on" : ""}`, onclick: () => rate(1), "aria-label": "More like this" }, "👍"),
         h("button", { class: `thumb${rated < 0 ? " on" : ""}`, onclick: () => rate(-1), "aria-label": "Less like this" }, "👎")),
-      h("p", { class: "muted" }, `Tomorrow: ${next.title}`),
+      last && !aheadTo ? h("p", { class: "muted" }, `Tomorrow: ${next.title}`) : null,
+      aheadTo ? h("button", { class: "btn primary wide", onclick: () => { commit(() => patchDay({ ahead: aheadTo })); toast("Tomorrow's order, now. Once a day."); } },
+        `Get ahead: do day ${aheadTo} now`) : null,
+      aheadTo ? h("p", { class: "muted small center" }, `Day ${aheadTo}: ${P.cardFor(aheadTo, state.profile, null, ratings()).title}. Or try a side quest below.`) : null,
       h("button", { class: "link", onclick: () => commit(() => {
-        S.unresolve(state, day.pday);
-        const id = `o:${round}:${day.pday}`;
+        S.unresolve(state, pday);
+        const id = `o:${round}:${pday}`;
         if (state.log[id]) state.log[id] = { ...state.log[id], del: true, u: stamp() };
       }) }, "Undo"));
   }
@@ -506,10 +517,10 @@ function orderCard(key, day) {
   const tool = card.action ? TOOL_LABELS[card.action] : null;
   const swapOpen = orderCard.swapOpen === key;
   const mins = minutesIn(card.time);
-  const running = timer && timer.key === key && timer.pday === day.pday;
+  const running = timer && timer.key === key && timer.pday === pday;
   const kicker = card.carry
     ? `Big one · +${G.XP.bigOne} ${sk.icon} ${sk.name} · guaranteed rare find`
-    : `Today's order · +${G.XP.order} ${sk.icon} ${sk.name} · a find`;
+    : `${ahead ? "Tomorrow's order, today" : "Today's order"} · +${G.XP.order} ${sk.icon} ${sk.name} · a find`;
   return h("section", { class: `card order${day.floorDay ? " floorday" : ""}${card.carry ? " big" : ""}` },
     h("p", { class: "eyebrow" }, eyebrow),
     maint ? null : progress,
@@ -525,7 +536,7 @@ function orderCard(key, day) {
     running
       ? h("div", { class: "timer" }, h("span", { class: "timer-left", id: "timer-left" }, "…"),
           h("button", { class: "link", onclick: () => { stopTimer(); render(); } }, "Stop the clock"))
-      : mins ? h("button", { class: "btn secondary wide", onclick: () => startTimer(key, day.pday, mins) }, `Start the clock: ${mins} min`) : null,
+      : mins ? h("button", { class: "btn secondary wide", onclick: () => startTimer(key, pday, mins) }, `Start the clock: ${mins} min`) : null,
     tool ? h("button", { class: "btn secondary wide", onclick: () => go(card.action) }, tool) : null,
     h("div", { class: "actions" },
       h("button", { class: "btn primary", onclick: () => resolve("done") }, icon("check"), "Done"),
@@ -533,11 +544,13 @@ function orderCard(key, day) {
     h("details", { class: "why" }, h("summary", null, "Why this works"), h("p", null, card.why),
       h("p", { class: "muted" }, `Floor version: ${card.floor}`)),
     h("div", { class: "row-links" },
-      !card.carry ? h("button", { class: "link", onclick: () => { orderCard.swapOpen = swapOpen ? null : key; render(); } }, "Swap for something else") : null,
-      h("button", { class: "link", onclick: () => resolve("skip") }, "Not today")),
-    swapOpen ? h("div", { class: "swaps" },
+      !card.carry && !ahead ? h("button", { class: "link", onclick: () => { orderCard.swapOpen = swapOpen ? null : key; render(); } }, "Swap for something else") : null,
+      ahead
+        ? h("button", { class: "link", onclick: () => commit(() => patchDay({ ahead: null })) }, "Put it back for tomorrow")
+        : h("button", { class: "link", onclick: () => resolve("skip") }, "Not today")),
+    swapOpen && !ahead ? h("div", { class: "swaps" },
       P.swapsFor(card, [card.bankId], state.profile, ratings()).slice(0, 5).map(b => {
-        const c = P.cardFor(day.pday, state.profile, b.id, ratings());
+        const c = P.cardFor(pday, state.profile, b.id, ratings());
         const bs = G.SKILL[G.skillOfCard(c)];
         return h("button", { class: "swap", onclick: () => { orderCard.swapOpen = null; commit(() => patchDay({ swap: b.id })); } },
           h("strong", null, `${bs.icon} ${c.title}`), h("span", null, `${c.time} · ${c.order}`));
@@ -600,6 +613,38 @@ function sparkCard(key, day) {
         }
       }, sp);
     })));
+}
+
+// Optional extras once today's order is resolved. Each can be done once a
+// day; finds from them are capped per day so the collection lasts.
+function sideCard(key, day) {
+  if (!S.resolution(state, day.pday)) return null;
+  const prefix = `sq:${key}:`;
+  const done = Object.entries(state.log).filter(([id, l]) => id.startsWith(prefix) && !l.del);
+  const doneIds = done.map(([id]) => id.slice(prefix.length));
+  const seed = [...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) + (sideCard.reroll || 0) * 977;
+  const quests = P.sideQuests(state.profile, ratings(), [...doneIds, day.swap].filter(Boolean), seed);
+  const findsToday = Object.entries(state.loot).filter(([id, l]) => id.startsWith(`d:${prefix}`) && l.item).length;
+  const finds = findsToday < G.SIDE_FINDS_PER_DAY;
+  return section("Side quests",
+    h("p", { class: "muted small" }, `Optional, as many as you like. +${G.XP.side} XP each${finds ? `, and a shot at a find (${G.SIDE_FINDS_PER_DAY - findsToday} left today)` : ". Today's side-quest finds are used up; XP still counts"}.`),
+    h("ul", { class: "quests" }, quests.map(b => {
+      const c = P.cardFor(day.pday, state.profile, b.id, ratings());
+      const s = G.SKILL[G.skillOfCard(c)];
+      return h("li", { class: "quest" },
+        h("div", { class: "quest-head" }, h("strong", null, `${s.icon} ${c.title}`), h("span", { class: "chip" }, c.time)),
+        h("p", null, c.order),
+        h("button", { class: "btn wide", onclick: () => {
+          const got = commit(() => {
+            const g = earn(key, "side", `Side quest: ${c.title}`, G.skillOfCard(c), G.XP.side, `${prefix}${b.id}`);
+            if (finds) find(`${prefix}${b.id}`, 0.35);
+            return g;
+          });
+          reward("side", got);
+        } }, `Done · +${G.XP.side} ${s.icon}`));
+    })),
+    done.length ? h("p", { class: "muted small" }, `Cleared today: ${done.map(([, l]) => l.text.replace(/^Side quest: /, "")).join(", ")}`) : null,
+    h("button", { class: "link", onclick: () => { sideCard.reroll = (sideCard.reroll || 0) + 1; render(); } }, "Show me different ones"));
 }
 
 function denStrip() {
@@ -682,7 +727,8 @@ VIEWS.today = () => {
       }))));
   }
 
-  out.push(orderCard(key, day));
+  out.push(orderCard(key, day, day.pday, { last: !day.ahead }));
+  if (day.ahead && day.ahead !== day.pday) out.push(orderCard(key, day, day.ahead, { last: true }));
   out.push(denStrip());
 
   if (day.pday === P.PROGRAM_DAYS && S.resolution(state, P.PROGRAM_DAYS) && !state.program.chose) {
@@ -694,6 +740,7 @@ VIEWS.today = () => {
   }
 
   out.push(floorCard(key, day));
+  out.push(sideCard(key, day));
   out.push(sparkCard(key, day));
   out.push(doneToday(key));
   return out;
@@ -776,7 +823,10 @@ VIEWS.plan = () => {
   const onToday = (() => {
     const { day } = today();
     const c = cardOf(day.pday);
-    return (c.action === "safety" && !S.resolution(state, day.pday)) || S.stillOpen(state, day.pday).some(d => d.action === "safety");
+    const a = day.ahead ? cardOf(day.ahead) : null;
+    return (c.action === "safety" && !S.resolution(state, day.pday))
+      || (a && a.action === "safety" && !S.resolution(state, day.ahead))
+      || S.stillOpen(state, day.pday).some(d => d.action === "safety");
   })();
   return [
     h("section", { class: "card help" },
@@ -840,7 +890,7 @@ VIEWS.therapist = () => {
       h("p", { class: "tmpl" }, tmpl),
       h("div", { class: "actions" },
         h("button", { class: "btn", onclick: () => copy(tmpl, "Template copied.") }, "Copy template"),
-        day.pday >= 20 || S.resolution(state, 16)
+        day.pday >= 20 || (day.ahead || 0) >= 20 || S.resolution(state, 16)
           ? h("button", { class: "btn primary", onclick: () => done(20) }, "I sent them")
           : null))
   ];

@@ -525,6 +525,50 @@ test("a person's own orders show up in swaps and the rotation; thumbs-down ones 
   assert.ok(!rotation.includes("My walk"));
 });
 
+section("doing more in a day");
+
+test("getting ahead: only after today's order, once a day, never a weekly check-in", () => {
+  const s = S.emptyState(new Date(2026, 11, 1, 10));
+  const d1 = new Date(2026, 11, 1, 10);
+  const { key, day } = S.ensureToday(s, d1);
+  assert.equal(S.aheadPday(s, day), null, "today's order first");
+  S.resolve(s, 1, "done", key, d1);
+  assert.equal(S.aheadPday(s, day), 2);
+  day.ahead = 2;
+  assert.equal(S.aheadPday(s, day), null, "once a day");
+  S.resolve(s, 2, "done", key, d1);
+  // Tomorrow serves day 3, not day 2 again.
+  assert.equal(S.ensureToday(s, new Date(2026, 11, 2, 10)).day.pday, 3);
+  // Day 7 is a check-in: it isn't pulled forward.
+  for (let d = 3; d <= 6; d++) S.resolve(s, d, "done", key, d1);
+  assert.equal(S.aheadPday(s, { pday: 6 }), null);
+  // An ahead order left undone just becomes the next day's order.
+  const t = S.emptyState(d1);
+  const td = S.ensureToday(t, d1).day;
+  S.resolve(t, 1, "done", S.dayKey(d1), d1);
+  td.ahead = S.aheadPday(t, td);
+  assert.equal(S.ensureToday(t, new Date(2026, 11, 2, 10)).day.pday, 2);
+});
+
+test("side quests: stable per seed, varied, own orders favoured, never thumbs-down or already done", () => {
+  const profile = { custom: [
+    { id: "mine-a", kind: "people", title: "A", order: "a", time: "5 min", done: "d", floor: "f", why: "w" },
+    { id: "mine-b", kind: "pleasure", title: "B", order: "b", time: "5 min", done: "d", floor: "f", why: "w" }
+  ] };
+  const a = P.sideQuests(profile, {}, [], 42).map(b => b.id);
+  assert.deepEqual(P.sideQuests(profile, {}, [], 42).map(b => b.id), a, "same seed, same picks");
+  assert.equal(a.length, 3);
+  assert.equal(new Set(P.sideQuests(profile, {}, [], 42).map(b => b.kind)).size, 3, "three different kinds");
+  let own = 0;
+  for (let seed = 1; seed <= 200; seed++) own += P.sideQuests(profile, {}, [], seed).filter(b => b.id.startsWith("mine-")).length;
+  assert.ok(own / 200 > 0.8, `own orders should usually feature (${own / 200} per draw)`);
+  for (let seed = 1; seed <= 50; seed++) {
+    const ids = P.sideQuests(profile, { "b:mine-a": { u: 1, v: -1 } }, ["mine-b"], seed).map(b => b.id);
+    assert.ok(!ids.includes("mine-a") && !ids.includes("mine-b"));
+    assert.ok(P.sideQuests(profile, {}, [], seed).every(b => !b.action), "no tool-bound orders as side quests");
+  }
+});
+
 // ---------- the page ----------
 
 section("page: CSP and files");

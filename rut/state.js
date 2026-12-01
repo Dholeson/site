@@ -167,6 +167,18 @@ export function unresolve(s, pday, now = new Date()) {
   s.resolved[rkey(s, pday)] = { u: now.getTime(), how: "open", at: now.toISOString() };
 }
 
+// Getting ahead: once today's order is resolved, the next one can be pulled
+// into today, once per day. Weekly check-ins (7, 14, 21, 28) keep their
+// rhythm and are never pulled forward. Returns that program day, or null.
+export const WEEKLY = [7, 14, 21, 28];
+
+export function aheadPday(s, day) {
+  if (!day || day.ahead || !resolution(s, day.pday)) return null;
+  const n = nextPday(s);
+  if (n > PROGRAM_DAYS || WEEKLY.includes(n)) return null;
+  return n;
+}
+
 // Carried orders from earlier days that aren't done yet (oldest first, max 3).
 export function stillOpen(s, beforePday) {
   const out = [];
