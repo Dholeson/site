@@ -15,6 +15,7 @@ import { harness } from "./support/harness.js";
 import * as P from "../rut/program.js";
 import * as S from "../rut/state.js";
 import * as G from "../rut/game.js";
+import * as A from "../rut/agenda.js";
 import {
   encodeSecret, decodeSecret, normalizeSecret, newSecret, formatSecret,
   deriveKeys, encryptState, decryptState, deleteVault, Sync
@@ -567,6 +568,81 @@ test("side quests: stable per seed, varied, own orders favoured, never thumbs-do
     assert.ok(!ids.includes("mine-a") && !ids.includes("mine-b"));
     assert.ok(P.sideQuests(profile, {}, [], seed).every(b => !b.action), "no tool-bound orders as side quests");
   }
+});
+
+section("agenda and focus timer");
+
+test("durations in the shapes people and Claude write them", () => {
+  const cases = { "25m": 25, "25 min": 25, "45 minutes": 45, "1h": 60, "1.5h": 90, "1h30m": 90, "1 h 30 min": 90, "2 hrs": 120,
+    "no time here": null, "3 monitors to set up": null, "5 more emails": null };
+  for (const [text, mins] of Object.entries(cases)) assert.equal(A.parseDuration(text), mins, text);
+});
+
+test("a pasted plan becomes tasks with times; bullets, numbers and headings are dropped", () => {
+  const plan = [
+    "Here's your plan:",
+    "",
+    "## Today",
+    "25m Answer the two urgent emails",
+    "- 45 min: Finish the quote for the client",
+    "2. Walk the dog (20m)",
+    "* [ ] Lunch — 30 minutes",
+    "**1h30m Deep work on the report**",
+    "Call the pharmacy",
+    "---"
+  ].join("\n");
+  assert.deepEqual(A.parsePlan(plan), [
+    { title: "Answer the two urgent emails", mins: 25 },
+    { title: "Finish the quote for the client", mins: 45 },
+    { title: "Walk the dog", mins: 20 },
+    { title: "Lunch", mins: 30 },
+    { title: "Deep work on the report", mins: 90 },
+    { title: "Call the pharmacy", mins: 25 }
+  ]);
+  assert.deepEqual(A.parsePlan("1m tiny\n999h huge").map(i => i.mins), [5, 240], "estimates are clamped");
+  assert.equal(A.parsePlan(Array.from({ length: 40 }, (_, i) => `task ${i}`).join("\n")).length, 25);
+});
+
+test("the Claude prompt carries the dump and context, and asks for the pasteable format", () => {
+  const p = A.claudePrompt({ dump: "emails\n\n  quote  \nlaundry", dayType: "off", hours: "4", mood: 2, anx: 4, order: { title: "One ping", time: "2 min" } });
+  for (const s of ["- emails", "- quote", "- laundry", "a day off", "about 4 hours", "heavy, very anxious", "One ping (2 min)", "25m First task"]) {
+    assert.ok(p.includes(s), `prompt should include ${JSON.stringify(s)}`);
+  }
+  assert.ok(A.claudeUrl(p).startsWith("https://claude.ai/new?q="));
+  assert.equal(decodeURIComponent(A.claudeUrl(p).split("?q=")[1]), p);
+  assert.equal(A.claudeUrl("x".repeat(7000)), "https://claude.ai/new", "long prompts go by clipboard");
+  assert.deepEqual(A.parsePlan(p.split("\n").slice(-2).join("\n")), [{ title: "First task", mins: 25 }, { title: "Second task", mins: 45 }]);
+});
+
+test("focus blocks fit the estimate; every fourth break is long", () => {
+  assert.equal(A.nextBlockMins({ mins: 45, spent: 0 }), 25);
+  assert.equal(A.nextBlockMins({ mins: 45, spent: 25 }), 20);
+  assert.equal(A.nextBlockMins({ mins: 15 }), 15);
+  assert.equal(A.nextBlockMins({ mins: 30, spent: 28 }), 5);
+  assert.equal(A.nextBlockMins({ mins: 30, spent: 40 }), 25, "past the estimate: a full block");
+  assert.deepEqual([1, 2, 3, 4, 5, 8].map(A.breakMins), [5, 5, 5, 15, 5, 15]);
+  assert.equal(A.fmtMins(90), "1h 30m");
+  assert.equal(A.fmtMins(120), "2h");
+  assert.equal(A.fmtMins(25), "25m");
+});
+
+test("items list in order; unfinished ones from the last agenda day can be carried once", () => {
+  const s = S.emptyState();
+  s.agenda = {
+    a: { u: 1, key: "2026-12-01", title: "A", mins: 25, ord: 1, done: false },
+    b: { u: 1, key: "2026-12-01", title: "B", mins: 25, ord: 0, done: true },
+    c: { u: 1, key: "2026-12-01", title: "C", mins: 25, ord: 2, del: true },
+    d: { u: 1, key: "2026-11-28", title: "D", mins: 25, ord: 0 },
+    e: { u: 1, key: "2026-12-03", title: "E", mins: 25, ord: 0 }
+  };
+  assert.deepEqual(A.itemsFor(s, "2026-12-01").map(i => i.id), ["b", "a"]);
+  const c = A.carryable(s, "2026-12-03");
+  assert.equal(c.from, "2026-12-01");
+  assert.deepEqual(c.items.map(i => i.id), ["a"]);
+  s.agenda.a.carried = true;
+  assert.deepEqual(A.carryable(s, "2026-12-03").items, []);
+  const merged = S.merge(s, { ...S.emptyState(), agenda: { a: { ...s.agenda.a, done: true, u: 5 } } });
+  assert.equal(merged.agenda.a.done, true, "agenda items merge per item");
 });
 
 // ---------- the page ----------
