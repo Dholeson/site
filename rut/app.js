@@ -9,6 +9,7 @@
 import * as P from "./program.js";
 import * as G from "./game.js";
 import * as A from "./agenda.js";
+import * as W from "./water.js";
 import { pick } from "./praise.js";
 import { play, buzz } from "./sound.js";
 import * as S from "./state.js";
@@ -352,6 +353,7 @@ function startBlock(itemId) {
   if (!it) return;
   const mins = A.nextBlockMins(it);
   pomo = { itemId, key: it.key, phase: "focus", mins, end: Date.now() + mins * 60_000, paused: false };
+  focusItem = itemId;
   savePomo();
   askNotify();
   if (soundOn()) play("tick");
@@ -395,8 +397,10 @@ function endFocus() {
   savePomo();
   if (soundOn()) play("timer");
   buzz([200, 100, 200, 100, 300]);
+  const w = waterNow();
+  const thirsty = w.had < w.s.min && w.p.behind > 0;
   reward("generic", got);
-  notify("Focus block done", `Take ${mins}. Then back to: ${it ? it.title : "your task"}.`);
+  notify("Focus block done", `Take ${mins}.${thirsty ? ` Grab water while you're up: you're ${w.p.behind} ${w.s.label} behind.` : ""} Then back to: ${it ? it.title : "your task"}.`);
   if (!typing()) render();
 }
 
@@ -431,7 +435,7 @@ function go(name) {
   name = ALIASES[name] || name;
   if (name === "checkin" && VIEWS.checkin.st && VIEWS.checkin.st.saved) VIEWS.checkin.st = null;
   view = name;
-  render();
+  render(true);
   window.scrollTo(0, 0);
 }
 
@@ -472,9 +476,11 @@ function applyTheme() {
   document.documentElement.dataset.theme = ok ? ok.id : "den";
 }
 
-function render() {
+// Re-rendering is held while you type (so focus isn't lost), unless `force`:
+// for actions that deliberately rebuild and then re-focus, like adding a step.
+function render(force = false) {
   if (!state) return;
-  if (typing()) { pendingRender = true; return; }
+  if (typing() && force !== true) { pendingRender = true; return; }
   pendingRender = false;
   applyTheme();
   if (!state.meta.introSeen) view = "intro";
@@ -690,6 +696,16 @@ function floorCard(key, day) {
   const items = P.floorFor(day.pday, state.profile, !!day.floorDay);
   return section(day.floorDay ? "The floor (floor day: just these)" : "The floor",
     h("ul", { class: "floor" }, items.map(it => {
+      // Water is the tracker's: done at the minimum, and a tap logs a drink.
+      if (it.id === "water") {
+        const w = waterNow(key);
+        const ok = w.had >= w.s.min;
+        return h("li", null, h("button", { class: `floor-item${ok ? " done" : ""}`, onclick: () => addWater(w.s.sizes[0]) },
+          h("span", { class: "box" }, ok ? icon("check") : null),
+          h("span", { class: "fl-text" }, h("span", { class: "fl-label" }, `Water: ${w.had} of ${w.s.min} ${w.s.label}`),
+            h("span", { class: "fl-tip" }, ok ? "Minimum done." : `Tap to log ${w.s.sizes[0]} ${w.s.label}. The tracker's below.`)),
+          h("span", { class: "fl-xp" }, `+${W.XP_MIN} 🧺`)));
+      }
       const done = S.floorDone(day, it.id) || (it.id === "anchor" && S.nearAnchor(day.wake, state.profile.anchor));
       const sk = G.FLOOR_SKILL[it.id], xp = G.XP.floor[it.id];
       return h("li", null, h("button", {
@@ -762,6 +778,104 @@ function sideCard(key, day) {
     h("button", { class: "link", onclick: () => { sideCard.reroll = (sideCard.reroll || 0) + 1; render(); } }, "Show me different ones"));
 }
 
+// ---------- water ----------
+
+// Where today stands. Nudges only count pace once the wake-up time is known
+// (from the quick check or the anchor), so a late riser isn't "behind" at noon.
+function waterNow(key = S.dayKey()) {
+  const s = W.settings(state.profile);
+  const day = state.days[key] || {};
+  const had = W.total(state, key);
+  const wake = day.wake || state.profile.anchor || "09:00";
+  const p = W.pace({ total: had, min: s.min, wake });
+  const last = W.drinks(state, key).pop() || null;
+  const known = !!(day.wake || state.profile.anchor);
+  const nudge = known && p.elapsed < 15 * 60 && W.needsNudge({ had, s, p, lastAt: last && last.at });
+  return { s, had, p, last, nudge, key };
+}
+
+function addWater(amt) {
+  const key = S.dayKey();
+  const s = W.settings(state.profile);
+  const got = commit(() => {
+    state.water[S.newId("h:")] = { u: stamp(), key, at: now().toISOString(), amt };
+    const had = W.total(state, key);
+    let hit = null;
+    if (had >= s.min && !state.log[`w:min:${key}`]) hit = earn(key, "water", `Hit the water minimum (${s.min} ${s.label})`, "upkeep", W.XP_MIN, `w:min:${key}`);
+    if (had >= s.goal && !state.log[`w:goal:${key}`]) {
+      hit = earn(key, "water", `Hit the water goal (${s.goal} ${s.label})`, "upkeep", W.XP_GOAL, `w:goal:${key}`);
+      find(`w:${key}`, 0.5);
+    }
+    return hit;
+  });
+  const had = W.total(state, key);
+  if (got) reward("water", got);
+  else {
+    if (soundOn()) play("tick");
+    buzz(12);
+    toast(`💧 +${amt} ${s.label}. ${had} of ${s.min} today.`);
+  }
+}
+
+function undoWater() {
+  const { last } = waterNow();
+  if (!last) return;
+  commit(() => { state.water[last.id] = { ...state.water[last.id], del: true, u: stamp() }; });
+  toast("Took that one back.");
+}
+
+function waterStatus({ s, had, p }) {
+  if (had >= s.goal) return { text: "Goal hit. Elite hydration.", cls: "ok" };
+  if (had >= s.min) return { text: `Minimum done. ${s.goal - had} ${s.label} more for the goal.`, cls: "ok" };
+  if (p.behind >= Math.min(...s.sizes)) return { text: `Behind pace by ${p.behind} ${s.label}. ${W.catchUp(s, p.behind)} ${s.label} now catches you up.`, cls: "warn" };
+  return { text: had ? "On pace." : "Nothing yet. Start with one glass.", cls: "muted" };
+}
+
+function waterCard(key) {
+  const w = waterNow(key);
+  const { s, had } = w;
+  const st = waterStatus(w);
+  const fill = h("span", { class: "fill" });
+  fill.style.width = `${Math.min(100, (had / s.goal) * 100)}%`;
+  const mark = h("span", { class: "min-mark", title: `Minimum: ${s.min} ${s.label}` });
+  mark.style.left = `${(s.min / s.goal) * 100}%`;
+  return h("section", { class: `card water${st.cls === "warn" ? " behind" : ""}` },
+    h("div", { class: "water-head" },
+      h("h2", null, "💧 Water"),
+      h("span", { class: "water-num" }, String(had), h("span", { class: "muted" }, ` / ${s.min} ${s.label}`))),
+    h("div", { class: "wbar" }, fill, mark),
+    h("p", { class: `small ${st.cls}` }, st.text, h("span", { class: "muted" }, `  Goal: ${s.goal}.`)),
+    h("div", { class: "pills" },
+      s.sizes.map(x => h("button", { class: "pill water-add", onclick: () => addWater(x) }, `+${x} ${s.label}`)),
+      w.last ? h("button", { class: "link", onclick: undoWater }, "Undo") : null));
+}
+
+function waterBanner() {
+  const w = waterNow();
+  if (!w.nudge) return null;
+  const amt = W.catchUp(w.s, w.p.behind);
+  return h("section", { class: "card banner water-nudge" },
+    h("p", null, h("strong", null, "💧 Water check. "), `You're ${w.p.behind} ${w.s.label} behind pace. ${amt} ${w.s.label} now gets you back on track.`),
+    h("div", { class: "actions" },
+      h("button", { class: "btn primary", onclick: () => addWater(amt) }, `+${amt} ${w.s.label}, done`),
+      w.s.sizes[0] !== amt ? h("button", { class: "btn", onclick: () => addWater(w.s.sizes[0]) }, `+${w.s.sizes[0]}`) : null));
+}
+
+// Background nudge while the app is open but not in front, at most every 90
+// minutes. With the app fully closed, only calendar reminders can reach you.
+function tickWater() {
+  if (!state || !sync) return;
+  const w = waterNow();
+  if (!w.nudge) return;
+  const lastNudge = Number(localStorage.getItem("rut.waterNudge") || 0);
+  if (Date.now() - lastNudge < 90 * 60_000) return;
+  const amt = W.catchUp(w.s, w.p.behind);
+  if (document.hidden) notify("💧 Water check", `You're ${w.p.behind} ${w.s.label} behind pace. ${amt} ${w.s.label} now catches you up.`);
+  else toast(`💧 Water check: ${w.p.behind} ${w.s.label} behind pace. ${amt} ${w.s.label} catches you up.`);
+  try { localStorage.setItem("rut.waterNudge", String(Date.now())); } catch { /* fine */ }
+}
+setInterval(tickWater, 60_000);
+
 // A slim bar while a pomodoro runs, on every main screen. Tap to open it.
 function pomoBar() {
   if (!pomo || view === "focus") return null;
@@ -811,7 +925,7 @@ function agendaCard(key, day) {
   return section(`Today's agenda · ${items.length - left.length}/${items.length}`,
     left.length
       ? h("ul", { class: "agenda mini" }, left.slice(0, 3).map(i => h("li", null,
-          h("span", { class: "ag-title" }, i.title),
+          h("button", { class: "ag-title linkish", onclick: () => openItem(i.id) }, i.title),
           h("span", { class: "chip" }, A.fmtMins(i.mins)),
           h("button", { class: "play", "aria-label": `Start a focus block on ${i.title}`, onclick: () => startBlock(i.id) }, "▶"))))
       : h("p", null, "All done. That's the whole list. Good boy."),
@@ -882,6 +996,7 @@ VIEWS.today = () => {
       h("button", { class: "link", onclick: () => commit(() => patchDay({ phaseSeen: true })) }, "Let's go")));
   }
 
+  out.push(waterBanner());
   out.push(checkinStrip(day));
 
   if (day.pday > P.PROGRAM_DAYS && S.checkinDue(state, key)) {
@@ -914,6 +1029,7 @@ VIEWS.today = () => {
         h("button", { class: "btn", onclick: () => { if (confirm("Start the 28 days over from day 1? Your history, levels, finds and check-ins stay.")) commit(() => S.restartProgram(state)); } }, "Run the 28 days again"))));
   }
 
+  out.push(waterCard(key));
   out.push(floorCard(key, day));
   out.push(sideCard(key, day));
   out.push(sparkCard(key, day));
@@ -1401,8 +1517,12 @@ VIEWS.agenda = () => {
           if (!i.done) reward("order", got);
         } }, h("span", { class: "box" }, i.done ? icon("check") : null)),
         h("span", { class: "ag-main" },
-          h("span", { class: "ag-title" }, i.title),
-          h("span", { class: "fl-tip" }, i.spent ? `${A.fmtMins(i.spent)} focused · ` : "", estSelect(i.mins, e => patchItem(i.id, { mins: Number(e.target.value) })))),
+          h("button", { class: "ag-title linkish", onclick: () => openItem(i.id) }, i.title),
+          h("span", { class: "fl-tip" },
+            i.spent ? `${A.fmtMins(i.spent)} focused · ` : "",
+            Array.isArray(i.steps) && i.steps.length ? `${i.steps.filter(s => s.done).length}/${i.steps.length} steps · ` : "",
+            i.notes ? "📝 · " : "",
+            estSelect(i.mins, e => patchItem(i.id, { mins: Number(e.target.value) })))),
         !i.done ? h("button", { class: "play", "aria-label": `Start a focus block on ${i.title}`, onclick: () => startBlock(i.id) }, "▶") : null,
         idx > 0 ? h("button", { class: "mini-btn", "aria-label": "Move up", onclick: () => commit(() => {
           const prev = items[idx - 1];
@@ -1435,52 +1555,141 @@ VIEWS.agenda = () => {
   ];
 };
 
+// "Working on" mode: the task, its timer, notes, an optional step list, and
+// a quick-capture box that drops stray to-dos onto today's list without
+// leaving the task. Works with or without a running timer.
+let focusItem = null;
+const captured = [];
+
+function openItem(id) {
+  focusItem = id;
+  go("focus");
+}
+
+function patchAgenda(id, patch, opts) {
+  return commit(() => { state.agenda[id] = { ...state.agenda[id], ...patch, u: stamp() }; }, opts);
+}
+
 VIEWS.focus = () => {
-  if (!pomo) {
-    return [back("Back to agenda", "agenda"), section("No timer running",
-      h("p", null, "Pick something on your agenda and hit ▶."),
+  const id = pomo ? pomo.itemId : focusItem;
+  const it = id && state.agenda[id];
+  if (!it || it.del) {
+    return [back("Back to agenda", "agenda"), section("Nothing in focus",
+      h("p", null, "Pick something on your agenda: tap its name to work on it, or ▶ to start a focus block."),
       h("button", { class: "btn primary wide", onclick: () => go("agenda") }, "Open agenda"))];
   }
-  const it = state.agenda[pomo.itemId];
-  const rest = A.itemsFor(state, pomo.key).filter(i => !i.done && i.id !== pomo.itemId);
-  const left = pomo.paused ? pomo.left : Math.max(0, pomo.end - Date.now());
-  const label = pomo.phase === "focus" ? `Focus · ${pomo.mins} min` : pomo.phase === "break" ? `Break · ${pomo.mins} min` : "Break's over";
-  const fill = h("span", { class: "fill", id: "pomo-fill" });
-  fill.style.width = `${Math.round((1 - left / (pomo.mins * 60_000)) * 100)}%`;
+  const key = it.key;
+  const rest = A.itemsFor(state, key).filter(i => !i.done && i.id !== id);
+  const running = pomo && pomo.itemId === id;
+  const left = running ? (pomo.paused ? pomo.left : Math.max(0, pomo.end - Date.now())) : 0;
+  const label = !running ? "Working on" : pomo.phase === "focus" ? `Working on · focus ${pomo.mins} min` : pomo.phase === "break" ? `Break · ${pomo.mins} min` : "Break's over";
+  const steps = Array.isArray(it.steps) ? it.steps : [];
+  const w = waterNow();
+
   const done = () => {
-    const key = pomo.key;
     const got = commit(() => {
-      if (pomo.phase === "focus" && it) {
+      if (running && pomo.phase === "focus") {
         const spent = Math.round((pomo.mins * 60_000 - left) / 60_000);
-        state.agenda[pomo.itemId] = { ...state.agenda[pomo.itemId], spent: (it.spent || 0) + spent, u: stamp() };
+        state.agenda[id] = { ...state.agenda[id], spent: (it.spent || 0) + spent, u: stamp() };
       }
-      return setAgendaDone(key, pomo.itemId, true);
+      return setAgendaDone(key, id, true);
     });
-    stopPomo();
+    if (running) stopPomo();
+    focusItem = null;
     reward("order", got);
-    go(rest.length ? "agenda" : "today");
+    if (rest[0]) { focusItem = rest[0].id; render(); toast(`Next up: ${rest[0].title}`); }
+    else go("today");
   };
+
+  const toggleStep = sid => {
+    const s = steps.find(x => x.id === sid);
+    const next = steps.map(x => (x.id === sid ? { ...x, done: !x.done } : x));
+    const got = commit(() => {
+      state.agenda[id] = { ...state.agenda[id], steps: next, u: stamp() };
+      const logId = `st:${id}:${sid}`;
+      if (!s.done) return earn(key, "step", `Step: ${s.text}`, agendaSkill(key), 5, logId);
+      if (state.log[logId]) state.log[logId] = { ...state.log[logId], del: true, u: stamp() };
+      return null;
+    });
+    if (got) { if (soundOn()) play("tick"); buzz(12); toast(`Step done.   +5 ${G.SKILL[got.sk].icon}`); }
+  };
+
+  const stepInput = h("input", { type: "text", placeholder: "Add a step", "aria-label": "New step",
+    onkeydown: e => { if (e.key === "Enter") addStep(); } });
+  function addStep() {
+    const t = stepInput.value.trim();
+    if (!t) return;
+    patchAgenda(id, { steps: [...steps, { id: S.newId("s"), text: t.slice(0, 140), done: false }] }, { rerender: false });
+    render(true);
+    const el = document.querySelector('input[aria-label="New step"]');
+    if (el) el.focus();
+  }
+
+  const capInput = h("input", { type: "text", placeholder: "e.g. email Sam back, buy dog food", "aria-label": "Quick capture",
+    onkeydown: e => { if (e.key === "Enter") capture(); } });
+  function capture() {
+    const t = capInput.value.trim();
+    if (!t) return;
+    const parsed = A.parsePlan(t)[0] || { title: t, mins: A.DEFAULT_MIN };
+    commit(() => addAgendaItems(S.dayKey(), [parsed]), { rerender: false });
+    captured.push(parsed.title);
+    capInput.value = "";
+    toast(`On the list: ${parsed.title}. Back to it.`);
+    const list = document.getElementById("captured");
+    if (list) list.textContent = `Added while working: ${captured.slice(-5).join(" · ")}`;
+  }
+
+  let timerBlock;
+  if (running && pomo.phase !== "ready") {
+    const fill = h("span", { class: "fill", id: "pomo-fill" });
+    fill.style.width = `${Math.round((1 - left / (pomo.mins * 60_000)) * 100)}%`;
+    timerBlock = [
+      h("div", { class: "focus-clock pomo-left mono" }, clock(left)),
+      h("div", { class: "bar big" }, fill),
+      h("div", { class: "actions" },
+        pomo.paused ? h("button", { class: "btn primary", onclick: resumePomo }, "Resume") : h("button", { class: "btn", onclick: pausePomo }, "Pause"),
+        h("button", { class: "btn", onclick: addFive }, "+5 min"),
+        pomo.phase === "break" ? h("button", { class: "btn", onclick: () => startBlock(id) }, "Skip the break") : null)
+    ];
+  } else {
+    timerBlock = h("div", { class: "actions" },
+      h("button", { class: "btn primary", onclick: () => startBlock(id) },
+        running ? "▶ Back to it" : `▶ Start a focus block (${A.nextBlockMins(it)} min)`),
+      running && rest[0] ? h("button", { class: "btn", onclick: () => startBlock(rest[0].id) }, `▶ Next: ${rest[0].title.slice(0, 22)}${rest[0].title.length > 22 ? "…" : ""}`) : null);
+  }
+
   return [
     back("Back to agenda", "agenda"),
-    h("section", { class: `card focus ${pomo.phase}` },
+    h("section", { class: `card focus ${running ? pomo.phase : "idle"}` },
       h("p", { class: "eyebrow" }, label),
-      h("h1", { class: "focus-title" }, it ? it.title : "Task"),
-      pomo.phase !== "ready"
-        ? [h("div", { class: "focus-clock pomo-left mono" }, clock(left)), h("div", { class: "bar big" }, fill)]
-        : h("p", { class: "big" }, "Ready when you are."),
-      h("p", { class: "muted" }, pomo.phase === "focus" ? "Just this one thing. Phone face down if you can."
+      h("h1", { class: "focus-title" }, it.title),
+      h("p", { class: "muted small" }, `${A.fmtMins(it.mins)} estimate${it.spent ? ` · ${A.fmtMins(it.spent)} in so far` : ""}${steps.length ? ` · ${steps.filter(s => s.done).length}/${steps.length} steps` : ""}`),
+      timerBlock,
+      h("p", { class: "muted" }, !running ? "Just this one thing. Phone face down if you can."
+        : pomo.phase === "focus" ? "Just this one thing. Phone face down if you can."
         : pomo.phase === "break" ? "Stand up, drink water, look out a window. Not the feed."
-        : `${it && it.spent ? `${A.fmtMins(it.spent)} in so far. ` : ""}Another block, or move on?`),
-      pomo.phase !== "ready"
-        ? h("div", { class: "actions" },
-            pomo.paused ? h("button", { class: "btn primary", onclick: resumePomo }, "Resume") : h("button", { class: "btn", onclick: pausePomo }, "Pause"),
-            h("button", { class: "btn", onclick: addFive }, "+5 min"),
-            pomo.phase === "break" ? h("button", { class: "btn", onclick: () => startBlock(pomo.itemId) }, "Skip the break") : null)
-        : h("div", { class: "actions" },
-            it && !it.done ? h("button", { class: "btn primary", onclick: () => startBlock(pomo.itemId) }, "▶ Back to it") : null,
-            rest[0] ? h("button", { class: "btn", onclick: () => startBlock(rest[0].id) }, `▶ Next: ${rest[0].title.slice(0, 22)}${rest[0].title.length > 22 ? "…" : ""}`) : null),
-      it && !it.done ? h("button", { class: "btn wide secondary", onclick: done }, `✓ Done with this task (+${A.XP_ITEM})`) : null,
-      h("button", { class: "link", onclick: () => { stopPomo(); go("agenda"); } }, "Stop the timer"))
+        : "Another block, or move on?"),
+      running && pomo.phase !== "focus" && w.had < w.s.min
+        ? h("div", { class: "pills center-pills" }, h("span", { class: "muted small" }, `💧 ${w.had}/${w.s.min}`),
+            w.s.sizes.slice(0, 2).map(x => h("button", { class: "pill water-add", onclick: () => addWater(x) }, `+${x} ${w.s.label}`)))
+        : null,
+      !it.done ? h("button", { class: "btn wide secondary", onclick: done }, `✓ Done with this task (+${A.XP_ITEM})`) : h("p", { class: "ok" }, "Done."),
+      running ? h("button", { class: "link", onclick: () => { stopPomo(); render(); } }, "Stop the timer") : null),
+    section("Steps",
+      h("p", { class: "muted small" }, "Optional. Break it down so the next move is obvious."),
+      steps.length ? h("ul", { class: "steps" }, steps.map(s => h("li", { class: s.done ? "done" : "" },
+        h("button", { class: "box-btn", onclick: () => toggleStep(s.id), "aria-label": s.done ? "Mark step not done" : "Mark step done" },
+          h("span", { class: "box" }, s.done ? icon("check") : null)),
+        h("span", { class: "step-text" }, s.text),
+        h("button", { class: "mini-btn", "aria-label": "Remove step", onclick: () => patchAgenda(id, { steps: steps.filter(x => x.id !== s.id) }) }, "✕")))) : null,
+      h("div", { class: "add-row" }, stepInput, h("button", { class: "btn", onclick: addStep }, "Add"))),
+    section("Notes",
+      h("textarea", { rows: 4, value: it.notes || "", placeholder: "Anything you want to remember about this task.", "aria-label": "Task notes",
+        oninput: e => patchAgenda(id, { notes: e.target.value }, { rerender: false }) })),
+    section("Remembered something?",
+      h("p", { class: "muted small" }, "Drop it here and keep going. It lands on today's list. Add a time like '10m' if you know it."),
+      h("div", { class: "add-row" }, capInput, h("button", { class: "btn primary", onclick: capture }, "Add to list")),
+      h("p", { class: "muted small", id: "captured" }, captured.length ? `Added while working: ${captured.slice(-5).join(" · ")}` : ""))
   ];
 };
 
@@ -1616,6 +1825,13 @@ function weekReport() {
     rated.length ? `Playtest ratings: ${rated.map(([k, r]) => `${r.v > 0 ? "👍" : "👎"} ${titleOf(k)}`).join("; ")}.` : "Playtest ratings: none yet.",
     `Worries handled: ${log.filter(l => l.kind === "worry" && l.text !== "Parked a worry").length}, parked: ${log.filter(l => l.text === "Parked a worry").length}.`,
     (() => {
+      const s = W.settings(state.profile);
+      const totals = keys.map(k => W.total(state, k));
+      const logged = totals.filter(t => t > 0);
+      if (!logged.length) return "Water: not logged this week.";
+      return `Water (min ${s.min}, goal ${s.goal} ${s.label}): minimum hit ${totals.filter(t => t >= s.min).length}/7 days, goal ${totals.filter(t => t >= s.goal).length}/7, average ${Math.round(logged.reduce((a, b) => a + b, 0) / logged.length)} ${s.label} on days logged.`;
+    })(),
+    (() => {
       const ag = Object.values(state.agenda || {}).filter(a => a && !a.del && keys.includes(a.key));
       if (!ag.length) return "Agenda: not used this week.";
       const est = ag.filter(a => a.done && a.spent).map(a => a.spent / a.mins);
@@ -1678,15 +1894,17 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-// Three daily calendar reminders: the first move, the order, closing the day.
-function nudgesIcs(times) {
+// Daily calendar reminders: the first move, the order, closing the day, and
+// optionally water every few hours in between.
+function nudgesIcs(times, water = []) {
   const dtstamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
   const url = `${location.origin}/rut/`;
   const tomorrow = S.addDays(S.dayKey(), 1).replace(/-/g, "");
   const events = [
     ["first", times.first, "Rut Breaker: first move", "Do the first move you picked last night. Then open Rut Breaker."],
     ["order", times.order, "Rut Breaker: today's order", "Open Rut Breaker and do today's order. The floor version counts."],
-    ["close", times.close, "Rut Breaker: close the day", "Tick the floor, close the day, pick tomorrow's first move."]
+    ["close", times.close, "Rut Breaker: close the day", "Tick the floor, close the day, pick tomorrow's first move."],
+    ...water.map((t, i) => [`water${i}`, t, "💧 Water check", "Drink something, then log it in Rut Breaker."])
   ].filter(([, t]) => t);
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//dhole.dev//Rut Breaker//EN", "CALSCALE:GREGORIAN"];
   for (const [id, t, summary, desc] of events) {
@@ -1707,6 +1925,11 @@ VIEWS.settings = () => {
   const tFirst = h("input", { type: "time", value: p.anchor || "10:00", "aria-label": "First move reminder" });
   const tOrder = h("input", { type: "time", value: p.nudgeTime || "13:00", "aria-label": "Order reminder" });
   const tClose = h("input", { type: "time", value: p.closeTime || "21:30", "aria-label": "Close the day reminder" });
+  const ws = W.settings(p);
+  const wRemind = h("input", { type: "checkbox", checked: ws.remind, "aria-label": "Water reminders" });
+  const wEvery = h("select", { class: "est", "aria-label": "Water reminder interval" },
+    [1, 2, 3].map(n => h("option", { value: n, selected: n === ws.every ? "" : null }, `every ${n}h`)));
+  const setWater = patch => commit(() => setProfile({ water: { ...(state.profile.water || {}), ...patch } }), { rerender: false });
   const showCode = VIEWS.settings.showCode;
   return [
     back(),
@@ -1727,10 +1950,28 @@ VIEWS.settings = () => {
       h("label", { class: "field" }, "First move", tFirst),
       h("label", { class: "field" }, "Today's order", tOrder),
       h("label", { class: "field" }, "Close the day", tClose),
+      h("label", { class: "switch" }, wRemind, h("span", null, "Water reminders between them, "), wEvery),
       h("button", { class: "btn primary wide", onclick: () => {
+        setWater({ remind: wRemind.checked, every: Number(wEvery.value) });
         commit(() => setProfile({ nudgeTime: tOrder.value, closeTime: tClose.value }), { rerender: false });
-        download("rut-breaker-nudges.ics", nudgesIcs({ first: tFirst.value, order: tOrder.value, close: tClose.value }), "text/calendar");
-      } }, "Add the nudges to my calendar")),
+        const water = wRemind.checked ? W.reminderTimes(tFirst.value, tClose.value, Number(wEvery.value)) : [];
+        download("rut-breaker-nudges.ics", nudgesIcs({ first: tFirst.value, order: tOrder.value, close: tClose.value }, water), "text/calendar");
+      } }, "Add the nudges to my calendar"),
+      h("p", { class: "muted small" }, "Calendar reminders fire even when the app is closed. Downloading again adds a second set, so delete the old ones first if you change times.")),
+    section("💧 Water",
+      h("p", { class: "muted small" }, "Your daily minimum (the floor) and goal, and the amounts you tap to log."),
+      h("div", { class: "pills" }, Object.keys(W.UNITS).map(u => h("button", { class: `pill${ws.unit === u ? " on" : ""}`, onclick: () => {
+        if (u === ws.unit) return;
+        const d = W.UNITS[u];
+        commit(() => setProfile({ water: { ...(p.water || {}), unit: u, min: d.min, goal: d.goal, sizes: d.sizes } }));
+      } }, u))),
+      h("label", { class: "field inline" }, `Minimum (${ws.label})`,
+        h("input", { type: "text", inputmode: "numeric", class: "short", value: ws.min, oninput: e => setWater({ min: Number(e.target.value) || 0 }) })),
+      h("label", { class: "field inline" }, `Goal (${ws.label})`,
+        h("input", { type: "text", inputmode: "numeric", class: "short", value: ws.goal, oninput: e => setWater({ goal: Number(e.target.value) || 0 }) })),
+      h("label", { class: "field" }, `Tap amounts (${ws.label}), comma-separated, e.g. your glass and your bottle`,
+        h("input", { type: "text", inputmode: "numeric", value: ws.sizes.join(", "),
+          oninput: e => setWater({ sizes: e.target.value.split(",").map(x => Number(x.trim())).filter(x => x > 0).slice(0, 4) }) }))),
     section("About you",
       field("What should I call you?", "name"),
       field("Your dog's name (blank if none)", "dog"),

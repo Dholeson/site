@@ -16,6 +16,7 @@ import * as P from "../rut/program.js";
 import * as S from "../rut/state.js";
 import * as G from "../rut/game.js";
 import * as A from "../rut/agenda.js";
+import * as W from "../rut/water.js";
 import {
   encodeSecret, decodeSecret, normalizeSecret, newSecret, formatSecret,
   deriveKeys, encryptState, decryptState, deleteVault, Sync
@@ -643,6 +644,53 @@ test("items list in order; unfinished ones from the last agenda day can be carri
   assert.deepEqual(A.carryable(s, "2026-12-03").items, []);
   const merged = S.merge(s, { ...S.emptyState(), agenda: { a: { ...s.agenda.a, done: true, u: 5 } } });
   assert.equal(merged.agenda.a.done, true, "agenda items merge per item");
+});
+
+section("water");
+
+test("settings: sensible defaults per unit, the goal never below the minimum", () => {
+  assert.deepEqual(W.settings({}).sizes, [8, 16, 24]);
+  assert.equal(W.settings({}).min, 64);
+  assert.equal(W.settings({ water: { unit: "ml" } }).goal, 3000);
+  const s = W.settings({ water: { unit: "oz", min: 80, goal: 50, sizes: [12, "x", -3, 32] } });
+  assert.equal(s.goal, 80, "goal is raised to the minimum");
+  assert.deepEqual(s.sizes, [12, 32]);
+});
+
+test("pace runs from waking: half the minimum six hours in, nothing before waking, late risers counted right", () => {
+  const at = (h, m = 0) => new Date(2026, 11, 1, h, m);
+  assert.deepEqual(W.pace({ total: 16, min: 64, wake: "09:00", now: at(15) }), { expected: 32, behind: 16, elapsed: 360 });
+  assert.equal(W.pace({ total: 0, min: 64, wake: "09:00", now: at(8) }).behind, 0, "before waking");
+  assert.equal(W.pace({ total: 0, min: 64, wake: "09:00", now: at(23) }).expected, 64, "capped at the minimum");
+  const late = W.pace({ total: 0, min: 64, wake: "13:00", now: new Date(2026, 11, 2, 1, 0) });
+  assert.equal(late.elapsed, 720, "1 AM is 12 hours after a 1 PM wake-up, not before it");
+  assert.equal(W.pace({ total: 0, min: 64, wake: "01:30", now: at(2, 30) }).elapsed, 60, "a 1:30 AM wake-up still counts from then");
+});
+
+test("nudges only when behind, under the minimum, and nothing logged for an hour", () => {
+  const s = W.settings({});
+  const t = new Date(2026, 11, 1, 15);
+  assert.ok(W.needsNudge({ had: 0, s, p: { behind: 32 }, lastAt: null, now: t }));
+  assert.ok(!W.needsNudge({ had: 0, s, p: { behind: 4 }, lastAt: null, now: t }), "less than a glass behind");
+  assert.ok(!W.needsNudge({ had: 64, s, p: { behind: 10 }, lastAt: null, now: t }), "minimum done");
+  assert.ok(!W.needsNudge({ had: 8, s, p: { behind: 24 }, lastAt: new Date(2026, 11, 1, 14, 30).toISOString(), now: t }), "drank 30 min ago");
+  assert.equal(W.catchUp(s, 12), 16);
+  assert.equal(W.catchUp(s, 100), 24);
+});
+
+test("totals skip undone drinks and merge per drink across devices", () => {
+  const a = S.emptyState();
+  a.water = { x: { u: 1, key: "k", at: "2026-12-01T15:00:00Z", amt: 16 }, y: { u: 1, key: "k", at: "2026-12-01T16:00:00Z", amt: 8, del: true } };
+  const b = { ...S.emptyState(), water: { z: { u: 2, key: "k", at: "2026-12-01T17:00:00Z", amt: 24 } } };
+  assert.equal(W.total(a, "k"), 16);
+  assert.equal(W.total(S.merge(a, b), "k"), 40);
+  assert.deepEqual(W.drinks(S.merge(a, b), "k").map(d => d.id), ["x", "z"]);
+});
+
+test("calendar water reminders fall between the first move and closing the day", () => {
+  assert.deepEqual(W.reminderTimes("10:00", "21:30", 2), ["11:00", "13:00", "15:00", "17:00", "19:00"]);
+  assert.deepEqual(W.reminderTimes("10:00", "21:30", 3), ["11:00", "14:00", "17:00", "20:00"]);
+  assert.deepEqual(W.reminderTimes("20:00", "21:00", 1), []);
 });
 
 // ---------- the page ----------

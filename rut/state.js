@@ -66,11 +66,12 @@ export function emptyState(now = new Date()) {
     journal: {},
     loot: {},
     ratings: {},
-    agenda: {}
+    agenda: {},
+    water: {}
   };
 }
 
-const MAPS = ["resolved", "days", "worries", "checks", "log", "journal", "loot", "ratings", "agenda"];
+const MAPS = ["resolved", "days", "worries", "checks", "log", "journal", "loot", "ratings", "agenda", "water"];
 
 // ---------- merge ----------
 
@@ -105,7 +106,8 @@ export function merge(a, b) {
     journal: mergeMap(a.journal, b.journal),
     loot: mergeMap(a.loot, b.loot),
     ratings: mergeMap(a.ratings, b.ratings),
-    agenda: mergeMap(a.agenda, b.agenda)
+    agenda: mergeMap(a.agenda, b.agenda),
+    water: mergeMap(a.water, b.water)
   };
 }
 
