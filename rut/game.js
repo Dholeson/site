@@ -26,7 +26,7 @@ export const FLOOR_SKILL = { meds: "upkeep", food: "upkeep", out: "roam", water:
 
 export const XP = {
   floor: { meds: 10, food: 10, out: 15, water: 5, body: 10, ping: 15, anchor: 15 },
-  order: 60, floorVersion: 35, bigOne: 250, extra: 30,
+  order: 60, floorVersion: 35, bigOne: 250, extra: 30, side: 40,
   check: 80, quick: 10, close: 20, first: 15, spark: 15,
   park: 5, worryDone: 15, step: 25, reset: 25, compassion: 20
 };
@@ -117,6 +117,9 @@ export const LOOT = [
 ];
 
 export const LOOT_BY_ID = Object.fromEntries(LOOT.map(l => [l.id, l]));
+
+// Side quests can roll finds this many times a day, so the collection lasts.
+export const SIDE_FINDS_PER_DAY = 2;
 
 // Bad-luck protection: this many finds without a legendary guarantees one.
 export const PITY = 35;

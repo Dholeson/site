@@ -27,6 +27,19 @@ const POOLS = {
     "The hardest order on the board, handled. Take a second and let that land.",
     "You did the thing most people put off for months. Good boy."
   ],
+  side: [
+    "Side quest cleared. Nobody asked you to. You did it anyway.",
+    "Bonus round: won.",
+    "Overachiever, in the best way. Good boy.",
+    "Extra credit, logged.",
+    "You had more in the tank today. Look at that.",
+    "Side quest done. The den approves."
+  ],
+  ahead: [
+    "Getting ahead. Tomorrow-you owes you one.",
+    "Two in one day. Who is this guy?",
+    "Ahead of schedule. Very good boy."
+  ],
   floorVersion: [
     "Floor version counts. Showing up counts.",
     "The small version is still the real version. Logged.",

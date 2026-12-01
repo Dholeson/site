@@ -369,6 +369,13 @@ ul.plain li, ol.plain li, ol.rules li { margin: .35rem 0; }
 .qbar { height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 0 0 8px; }
 .qbar .fill { display: block; height: 100%; background: var(--accent); }
 
+ul.quests { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.quest { background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.quest-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.quest p { margin: 4px 0 0; font-size: .95rem; color: var(--muted); }
+.quest .btn.wide { margin-top: 8px; min-height: 42px; }
+.center { text-align: center; }
+
 .strip { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 6px;
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
 .strip-top { display: flex; justify-content: space-between; align-items: baseline; }

@@ -27,6 +27,7 @@ export const PROGRAM_DAYS = 28;
 export const RULES = [
   "One order a day. Do it, do the floor version, or skip it. All three count as showing up.",
   "Missed days are absorbed. There is no catching up, ever. You pick up where you left off.",
+  "Want more? Once today's order is done you can get ahead (tomorrow's order, once a day) or take on side quests.",
   "The floor is the daily basics. Tap what you did; what you didn't do doesn't count against you.",
   "Rough day? Hit Floor day and only three things matter.",
   "The big ones (your safety plan, your prescriber, finding a therapist) stay under Still open until they're done.",
@@ -476,6 +477,25 @@ export function cardFor(pday, profile = {}, swapId = null, ratings = {}) {
   out.day = base.day || null;
   out.bankId = base.id || null;
   return out;
+}
+
+// Side quests: optional extras once today's order is done. Picks n from the
+// person's own orders and the bank (own ones favoured), spread over different
+// kinds, never thumbs-down ones or ones in `exclude` (done today). Same seed,
+// same picks, so the list doesn't reshuffle on every render.
+export function sideQuests(profile = {}, ratings = {}, exclude = [], seed = 1, n = 3) {
+  let x = (seed >>> 0) || 1;
+  const rand = () => { x = (x + 0x6d2b79f5) >>> 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const own = new Set(customs(profile).map(c => c.id));
+  const pool = [...customs(profile), ...BANK]
+    .filter(b => !b.action && !exclude.includes(b.id) && !thumbsDown(ratings, `b:${b.id}`))
+    .map(b => ({ b, r: rand() - (own.has(b.id) ? 0.35 : 0) }))
+    .sort((a, b) => a.r - b.r)
+    .map(o => o.b);
+  const picked = [], kinds = new Set();
+  for (const b of pool) { if (picked.length < n && !kinds.has(b.kind)) { picked.push(b); kinds.add(b.kind); } }
+  for (const b of pool) { if (picked.length < n && !picked.includes(b)) picked.push(b); }
+  return picked;
 }
 
 // Alternatives for "Swap this order": the person's own orders first, then the
