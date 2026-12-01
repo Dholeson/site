@@ -43,6 +43,14 @@
 /assets/brand/*
   Cache-Control: public, max-age=604800, must-revalidate
 
+# Rut Breaker (/rut/): a personal tool, kept out of search results. Every load
+# revalidates, so a fix reaches phones that have it on the home screen; its
+# service worker serves the cached copy when offline. No CSP change: the
+# global policy covers it (no inline script, same-origin API).
+/rut/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-cache
+
 # Never cache anything static under /api/. Note that _headers rules don't
 # reach responses from Pages Functions (every /api/ endpoint is one): each
 # Function sets its own Cache-Control, e.g. /api/store/img/* is immutable.
