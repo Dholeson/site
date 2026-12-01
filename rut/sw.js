@@ -7,13 +7,14 @@
 // old and new modules. Revalidation is a cheap 304 when nothing changed. The
 // cache here is only the offline fallback. The vault API is never cached.
 
-const CACHE = "rut-shell-v3";
+const CACHE = "rut-shell-v4";
 const SHELL = [
   "/rut/",
   "/rut/rut.css",
   "/rut/rut.entry.js",
   "/rut/app.js",
   "/rut/agenda.js",
+  "/rut/water.js",
   "/rut/game.js",
   "/rut/sound.js",
   "/rut/program.js",

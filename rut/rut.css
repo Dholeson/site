@@ -369,6 +369,30 @@ ul.plain li, ol.plain li, ol.rules li { margin: .35rem 0; }
 .qbar { height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 0 0 8px; }
 .qbar .fill { display: block; height: 100%; background: var(--accent); }
 
+/* Water */
+.water-head { display: flex; justify-content: space-between; align-items: baseline; }
+.water-head h2 { margin: 0; }
+.water-num { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.water-num .muted { font-size: .9rem; font-weight: 500; }
+.wbar { position: relative; height: 12px; border-radius: 999px; background: var(--line); margin: 10px 0 6px; overflow: visible; }
+.wbar .fill { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #4fa3e0, #7fd3f0); transition: width .5s ease; }
+.min-mark { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text); opacity: .8; }
+.card.water.behind { border-color: color-mix(in srgb, var(--help) 45%, var(--line)); }
+.water-add { font-weight: 650; }
+.card.water-nudge { border-color: #4fa3e0; background: color-mix(in srgb, #4fa3e0 12%, var(--card)); }
+.small.ok { color: var(--ok); }
+.center-pills { justify-content: center; align-items: center; margin: 8px 0; }
+
+/* Steps and notes in "working on" */
+ul.steps { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+ul.steps li { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
+ul.steps li:last-child { border-bottom: 0; }
+ul.steps li.done .step-text { text-decoration: line-through; color: var(--muted); }
+ul.steps li.done .box { background: var(--ok); border-color: var(--ok); }
+.step-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.linkish { all: unset; cursor: pointer; text-align: left; }
+.linkish:focus-visible { outline: 2px solid var(--accent); }
+
 /* Agenda and focus timer */
 .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
 .pomo-bar {
