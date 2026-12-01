@@ -133,8 +133,14 @@ test("an oversized vault is refused before it's buffered", async () => {
   assert.equal(r.status, 413);
 });
 
-test("503 when the D1 binding is missing", async () => {
+test("503 JSON when the D1 binding is missing or the table isn't migrated", async () => {
   assert.equal((await call({}, "GET", `/api/rut/vault/${ID}`)).status, 503);
+  const bare = { DB: { prepare() { throw new Error("D1_ERROR: no such table: rut_vault"); } } };
+  for (const method of ["GET", "PUT", "DELETE"]) {
+    const r = await call(bare, method, `/api/rut/vault/${ID}`, { body: method === "PUT" ? { rev: 0, blob: BLOB } : undefined, key: KEY });
+    assert.equal(r.status, 503, method);
+    assert.equal(typeof r.json.error, "string");
+  }
 });
 
 // ---------- the secret and the crypto ----------

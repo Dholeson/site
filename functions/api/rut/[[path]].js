@@ -103,7 +103,20 @@ async function put(request, db, id) {
   return json({ error: "Another device wrote first.", ...current(now) }, 409);
 }
 
-export async function onRequest({ request, env }) {
+// A thrown error would make Pages fall back to the static 404 page, which the
+// browser can't read. Database errors (for example the table not yet
+// migrated) come back as JSON 503 instead; the app keeps working on the
+// device and retries.
+export async function onRequest(context) {
+  try {
+    return await handle(context);
+  } catch (err) {
+    console.error("rut vault:", err && err.message);
+    return json({ error: "The vault store isn't available right now. Your changes are safe on this device." }, 503);
+  }
+}
+
+async function handle({ request, env }) {
   const db = env.DB;
   if (!db) return json({ error: "The vault database (D1 binding DB) is not configured." }, 503);
 
