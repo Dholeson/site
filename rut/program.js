@@ -51,7 +51,7 @@ export const DAYS = [
     time: "5 min",
     done: "Sent.",
     floor: "Paste it into the portal as a draft. Sending can be tomorrow.",
-    why: "Feeling worse, with patchy meds, is exactly what a prescriber needs to hear. Adjusting things is their job, so you don't have to white-knuckle it." },
+    why: "Feeling worse while taking your meds as prescribed is exactly what a prescriber needs to hear: it usually means something should be adjusted. That's their job, so you don't have to white-knuckle it." },
   { day: 3, kind: "outside",
     title: "Walk with your brain fed",
     order: "Queue a podcast, audiobook or playlist before you leave. Then walk {dog} for 15 minutes.",
@@ -60,7 +60,7 @@ export const DAYS = [
     done: "Back inside, 15 minutes later.",
     floor: "5 minutes. End of the block and back.",
     why: "Walking is one of the best-supported exercises for depression, and daylight steadies your body clock. Your brain wants input outside the den, so bring the input with you." },
-  { day: 4, kind: "body",
+  { day: 4, kind: "body", skill: "upkeep",
     title: "Take the thinking out of eating",
     order: "Buy or order 3 things you can eat with zero cooking, protein if you can: yogurt, jerky, cheese sticks, shakes, frozen burritos. Then eat one.",
     time: "10 min",
@@ -74,7 +74,7 @@ export const DAYS = [
     done: "Sent.",
     floor: "React to one message in a group chat.",
     why: "Depression shrinks your world. Tiny contact keeps the door open, and you don't owe anyone a conversation." },
-  { day: 6, kind: "mastery",
+  { day: 6, kind: "mastery", skill: "upkeep",
     title: "One clear surface",
     order: "Set a 10-minute timer. Clear one surface in your space: desk, nightstand, couch. Trash goes out when the timer ends.",
     time: "10 min",
@@ -225,7 +225,7 @@ export const DAYS = [
     done: "Made something, or made progress on something.",
     floor: "15 minutes.",
     why: "Play is fuel, not a reward you have to earn first. It's also where good ideas come from." },
-  { day: 26, kind: "rhythm",
+  { day: 26, kind: "rhythm", skill: "upkeep",
     title: "Make the floor easier",
     order: "Pick the floor item you skip most. Make it easier by moving something: pills next to your keyboard, leash by the door, water bottle on the desk, snacks at eye level.",
     orderNoDog: "Pick the floor item you skip most. Make it easier by moving something: pills next to your keyboard, shoes by the door, water bottle on the desk, snacks at eye level.",
@@ -269,11 +269,11 @@ export const BANK = [
     order: "Write what 'done' looks like, then give it 25 minutes.",
     time: "25 min", done: "Done line is true.", floor: "10 minutes.",
     why: "Finished things are mood fuel." },
-  { id: "surface", kind: "mastery", title: "One clear surface",
+  { id: "surface", kind: "mastery", skill: "upkeep", title: "One clear surface",
     order: "10-minute timer. Clear one surface. Trash out.",
     time: "10 min", done: "Surface visible.", floor: "Trash out.",
     why: "Small visible wins add up." },
-  { id: "laundry", kind: "mastery", title: "One load, all the way",
+  { id: "laundry", kind: "mastery", skill: "upkeep", title: "One load, all the way",
     order: "One load of laundry, from basket to put away.",
     time: "Spread out", done: "Put away.", floor: "Start the washer.",
     why: "Finishing the whole loop is the satisfying part." },
@@ -297,7 +297,7 @@ export const BANK = [
     order: "Listen to an album start to finish, doing nothing else but drawing or lying down.",
     time: "40 min", done: "Whole album.", floor: "Three tracks.",
     why: "Single-tasking something you enjoy rests your brain differently than scrolling does." },
-  { id: "meal", kind: "body", title: "One decent meal",
+  { id: "meal", kind: "body", skill: "upkeep", title: "One decent meal",
     order: "Make or order one real meal with a protein and something green-ish. Eat it sitting down.",
     time: "30 min", done: "Ate a real meal.", floor: "Eat one real thing.",
     why: "Fuel changes how heavy everything else feels." },
@@ -436,17 +436,33 @@ export function phaseFor(pday) {
   return PHASES.find(p => pday >= p.days[0] && pday <= p.days[1]);
 }
 
+// A person can have their own orders (profile.custom, from their vault),
+// shaped like BANK entries. They show up in swaps and the rotation.
+const customs = profile => (Array.isArray(profile.custom) ? profile.custom.filter(c => c && c.id && c.title && c.order) : []);
+const findBank = (id, profile) => customs(profile).find(c => c.id === id) || BANK.find(b => b.id === id);
+
+// Stable key for rating an order: "d3" for a program day, "b:walk-pod" for a
+// bank or custom order.
+export function cardKey(card) {
+  return card.bankId ? `b:${card.bankId}` : `d${card.day}`;
+}
+
+const thumbsDown = (ratings, key) => ratings && ratings[key] && ratings[key].v < 0;
+
 // The card for a program day, personalised. pday > 28 is maintenance: it
-// rotates through the person's keepers, or the bank when there are none.
-export function cardFor(pday, profile = {}, swapId = null) {
+// rotates through the person's keepers, or their own orders plus the bank
+// when there are none, skipping anything they rated down.
+export function cardFor(pday, profile = {}, swapId = null, ratings = {}) {
   let base;
-  if (swapId) base = BANK.find(b => b.id === swapId);
+  if (swapId) base = findBank(swapId, profile);
   if (!base && pday <= PROGRAM_DAYS) base = DAYS[pday - 1];
   if (!base) {
     const keepers = (profile.keepers || [])
-      .map(k => (typeof k === "number" ? DAYS[k - 1] : BANK.find(b => b.id === k)))
+      .map(k => (typeof k === "number" ? DAYS[k - 1] : findBank(k, profile)))
       .filter(c => c && !c.carry && c.action !== "checkin");
-    const pool = keepers.length ? keepers : BANK;
+    let pool = keepers.length ? keepers : [...customs(profile), ...BANK];
+    const liked = pool.filter(c => !thumbsDown(ratings, c.id ? `b:${c.id}` : `d${c.day}`));
+    if (liked.length) pool = liked;
     base = pool[(pday - PROGRAM_DAYS - 1) % pool.length];
   }
   const out = {};
@@ -454,6 +470,7 @@ export function cardFor(pday, profile = {}, swapId = null) {
     out[f] = fill(pick(base, f, profile), profile);
   }
   out.kind = base.kind;
+  out.skill = base.skill || null;
   out.action = base.action || null;
   out.carry = !!base.carry && !swapId;
   out.day = base.day || null;
@@ -461,10 +478,13 @@ export function cardFor(pday, profile = {}, swapId = null) {
   return out;
 }
 
-// Bank cards of the same kind (or any, if none) for "Swap this order".
-export function swapsFor(card, avoid = []) {
-  const same = BANK.filter(b => b.kind === card.kind && !avoid.includes(b.id));
-  return same.length ? same : BANK.filter(b => !avoid.includes(b.id));
+// Alternatives for "Swap this order": the person's own orders first, then the
+// bank; same kind when there are any; never one they rated down.
+export function swapsFor(card, avoid = [], profile = {}, ratings = {}) {
+  const all = [...customs(profile), ...BANK]
+    .filter(b => !avoid.includes(b.id) && !thumbsDown(ratings, `b:${b.id}`));
+  const same = all.filter(b => b.kind === card.kind);
+  return same.length >= 2 ? same : all;
 }
 
 export function floorFor(pday, profile = {}, floorDay = false) {

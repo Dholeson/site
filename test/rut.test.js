@@ -14,6 +14,7 @@ import { createD1 } from "./support/d1-sqlite.js";
 import { harness } from "./support/harness.js";
 import * as P from "../rut/program.js";
 import * as S from "../rut/state.js";
+import * as G from "../rut/game.js";
 import {
   encodeSecret, decodeSecret, normalizeSecret, newSecret, formatSecret,
   deriveKeys, encryptState, decryptState, deleteVault, Sync
@@ -420,6 +421,108 @@ test("check-in flags: item 9 always surfaces the plan; big moves are called out"
   assert.ok(f.worse && f.callPrescriber);
   f = S.checkFlags({ phq: phq(0, 0), gad }, { phq: phq(0, 1), gad });
   assert.ok(f.better && !f.safety);
+});
+
+// ---------- the game layer ----------
+
+section("game: skills, finds, themes");
+
+test("levels climb with XP, early ones fast, and never step backwards", () => {
+  assert.equal(G.levelFor(0), 1);
+  assert.equal(G.xpForLevel(1), 0);
+  let prev = 0;
+  for (let l = 2; l < 60; l++) {
+    const need = G.xpForLevel(l);
+    assert.ok(need > prev, `level ${l}`);
+    assert.equal(G.levelFor(need), l);
+    assert.equal(G.levelFor(need - 1), l - 1);
+    prev = need;
+  }
+  assert.ok(G.xpForLevel(2) <= G.XP.order, "one order levels a fresh skill");
+});
+
+test("XP comes from the log: deletions (undo, unticks) take it back exactly", () => {
+  const s = S.emptyState();
+  S.ensureToday(s, new Date(2026, 11, 1, 10));
+  S.setFloor(s, "2026-12-01", "meds", true, "Meds", new Date(), { sk: "upkeep", xp: 10 });
+  S.addLog(s, "2026-12-01", "order", "x", "o:1:1", new Date(), { sk: "nerve", xp: 250 });
+  let lv = G.levels(s);
+  assert.equal(lv.skills.upkeep.xp, 10);
+  assert.equal(lv.skills.nerve.xp, 250);
+  assert.equal(lv.xp, 260);
+  S.setFloor(s, "2026-12-01", "meds", false, "Meds", new Date(), { sk: "upkeep", xp: 10 });
+  s.log["o:1:1"].del = true;
+  lv = G.levels(s);
+  assert.equal(lv.xp, 0);
+  assert.equal(lv.total, G.SKILLS.length);
+  // Re-ticking the same item reuses its id: no double XP.
+  S.setFloor(s, "2026-12-01", "meds", true, "Meds", new Date(), { sk: "upkeep", xp: 10 });
+  S.setFloor(s, "2026-12-01", "meds", true, "Meds", new Date(), { sk: "upkeep", xp: 10 });
+  assert.equal(G.levels(s).skills.upkeep.xp, 10);
+});
+
+test("every order trains a real skill, and every floor item has XP", () => {
+  for (let d = 1; d <= P.PROGRAM_DAYS; d++) assert.ok(G.SKILL[G.skillOfCard(P.cardFor(d, {}))], `day ${d}`);
+  for (const b of P.BANK) assert.ok(G.SKILL[G.skillOfCard(b)], b.id);
+  for (const f of P.FLOOR) {
+    assert.ok(G.SKILL[G.FLOOR_SKILL[f.id]], f.id);
+    assert.ok(G.XP.floor[f.id] > 0, f.id);
+  }
+});
+
+test("finds respect the rarity floor and the bad-luck guarantee", () => {
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const rank = { common: 0, uncommon: 1, rare: 2, legendary: 3 };
+  const seen = new Set();
+  for (let i = 0; i < 2000; i++) {
+    const f = G.rollFind(rand, { minRarity: "rare" });
+    assert.ok(rank[f.rarity] >= 2);
+    seen.add(G.rollFind(rand).rarity);
+  }
+  assert.deepEqual([...seen].sort(), ["common", "legendary", "rare", "uncommon"]);
+  assert.equal(G.rollFind(rand, { pity: G.PITY - 1 }).rarity, "legendary");
+  const s = S.emptyState();
+  for (let i = 0; i < 5; i++) s.loot[`d:${i}`] = { u: i, at: `2026-12-0${i + 1}`, item: "sock" };
+  s.loot["d:x"] = { u: 9, at: "2026-12-09", item: null };
+  assert.equal(G.sinceLegendary(s), 5);
+  s.loot["d:9"] = { u: 10, at: "2026-12-10", item: "paw" };
+  assert.equal(G.sinceLegendary(s), 0);
+  assert.deepEqual(G.collection(s).counts, { sock: 5, paw: 1 });
+});
+
+test("finds and themes are complete and placeholder-free", () => {
+  const ids = new Set();
+  for (const l of G.LOOT) {
+    assert.ok(!ids.has(l.id), `duplicate ${l.id}`); ids.add(l.id);
+    assert.ok(G.RARITIES.some(r => r.id === l.rarity), l.id);
+    for (const profile of [{}, { dog: "Biscuit" }]) assert.ok(!/[{}]/.test(P.fill(l.flavor, profile)), l.id);
+  }
+  for (const r of G.RARITIES) assert.ok(G.LOOT.some(l => l.rarity === r.id), `no ${r.id} finds`);
+  assert.equal(G.THEMES[0].need, 0);
+  const css = readFileSync(join(ROOT, "rut/rut.css"), "utf8");
+  for (const t of G.THEMES.slice(1)) assert.ok(css.includes(`[data-theme="${t.id}"]`), `${t.id} has no palette`);
+  assert.equal(G.nextUnlock(0).id, G.THEMES[1].id);
+  assert.equal(G.nextUnlock(1000), null);
+});
+
+test("a person's own orders show up in swaps and the rotation; thumbs-down ones never do", () => {
+  const profile = { custom: [
+    { id: "mine-a", kind: "outside", skill: "roam", title: "My walk", order: "Walk {dog}.", time: "10 min", done: "d", floor: "f", why: "w" },
+    { id: "mine-b", kind: "outside", title: "My other walk", order: "Walk.", time: "10 min", done: "d", floor: "f", why: "w" }
+  ], dog: "Biscuit" };
+  const d3 = P.cardFor(3, profile);
+  const swaps = P.swapsFor(d3, [], profile);
+  assert.equal(swaps[0].id, "mine-a", "own orders first");
+  assert.equal(P.cardFor(3, profile, "mine-a").order, "Walk Biscuit.");
+  assert.equal(P.cardFor(3, profile, "mine-a").skill, "roam");
+  assert.equal(P.cardKey(P.cardFor(3, profile, "mine-a")), "b:mine-a");
+  assert.equal(P.cardKey(d3), "d3");
+  const ratings = { "b:mine-a": { u: 1, v: -1 } };
+  assert.ok(!P.swapsFor(d3, [], profile, ratings).some(b => b.id === "mine-a"));
+  const rotation = Array.from({ length: 30 }, (_, i) => P.cardFor(29 + i, profile, null, ratings).title);
+  assert.ok(rotation.includes("My other walk"));
+  assert.ok(!rotation.includes("My walk"));
 });
 
 // ---------- the page ----------

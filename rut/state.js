@@ -54,7 +54,7 @@ export function emptyState(now = new Date()) {
   return {
     v: VERSION,
     meta: { u, created: now.toISOString(), introSeen: false },
-    profile: { u, name: "", dog: "", meds: "", sparks: [], worryTime: "19:00", anchor: "", nudgeTime: "13:00", keepers: [] },
+    profile: { u, name: "", dog: "", meds: "", sparks: [], worryTime: "19:00", anchor: "", nudgeTime: "13:00", keepers: [], custom: [], theme: "den", sound: true },
     program: { u, round: 1, start: dayKey(now) },
     safety: { u, warning: "", coping: "", distract: "", people: "", pros: "988: call or text, any hour\nEmergency: 911", safer: "", reason: "" },
     notes: { u, prescriber: "", therapists: "", runwayMust: "", runwaySaved: "", firstMove: "" },
@@ -63,9 +63,13 @@ export function emptyState(now = new Date()) {
     worries: {},
     checks: {},
     log: {},
-    journal: {}
+    journal: {},
+    loot: {},
+    ratings: {}
   };
 }
+
+const MAPS = ["resolved", "days", "worries", "checks", "log", "journal", "loot", "ratings"];
 
 // ---------- merge ----------
 
@@ -97,7 +101,9 @@ export function merge(a, b) {
     worries: mergeMap(a.worries, b.worries),
     checks: mergeMap(a.checks, b.checks),
     log: mergeMap(a.log, b.log),
-    journal: mergeMap(a.journal, b.journal)
+    journal: mergeMap(a.journal, b.journal),
+    loot: mergeMap(a.loot, b.loot),
+    ratings: mergeMap(a.ratings, b.ratings)
   };
 }
 
@@ -106,9 +112,8 @@ export function normalize(s) {
   const base = emptyState(new Date(s?.meta?.created || Date.now()));
   const out = { ...base, ...s };
   for (const k of ["meta", "profile", "program", "safety", "notes"]) out[k] = { ...base[k], ...(s?.[k] || {}) };
-  for (const k of ["resolved", "days", "worries", "checks", "log", "journal"]) out[k] = { ...(s?.[k] || {}) };
-  if (!Array.isArray(out.profile.sparks)) out.profile.sparks = [];
-  if (!Array.isArray(out.profile.keepers)) out.profile.keepers = [];
+  for (const k of MAPS) out[k] = { ...(s?.[k] || {}) };
+  for (const k of ["sparks", "keepers", "custom"]) if (!Array.isArray(out.profile[k])) out.profile[k] = [];
   return out;
 }
 
@@ -182,19 +187,20 @@ export function restartProgram(s, now = new Date()) {
 
 // ---------- floor, log ----------
 
-export function setFloor(s, key, item, value, label, now = new Date()) {
+// `extra` carries the game fields: { sk: skill id, xp: amount }.
+export function setFloor(s, key, item, value, label, now = new Date(), extra = {}) {
   const day = s.days[key];
   day.f = { ...(day.f || {}), [item]: { v: !!value, u: now.getTime() } };
   const id = `f:${key}:${item}`;
-  s.log[id] = { u: now.getTime(), at: now.toISOString(), key, kind: "floor", text: label, del: !value };
+  s.log[id] = { u: now.getTime(), at: now.toISOString(), key, kind: "floor", text: label, del: !value, ...extra };
 }
 
 export function floorDone(day, item) {
   return !!(day.f && day.f[item] && day.f[item].v);
 }
 
-export function addLog(s, key, kind, text, id = newId("l:"), now = new Date()) {
-  s.log[id] = { u: now.getTime(), at: now.toISOString(), key, kind, text, del: false };
+export function addLog(s, key, kind, text, id = newId("l:"), now = new Date(), extra = {}) {
+  s.log[id] = { u: now.getTime(), at: now.toISOString(), key, kind, text, del: false, ...extra };
   return id;
 }
 

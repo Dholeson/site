@@ -3,12 +3,14 @@
 // Network first, so an update lands on the next open; the cache is the
 // fallback. The vault API is never cached.
 
-const CACHE = "rut-shell-v1";
+const CACHE = "rut-shell-v2";
 const SHELL = [
   "/rut/",
   "/rut/rut.css",
   "/rut/rut.entry.js",
   "/rut/app.js",
+  "/rut/game.js",
+  "/rut/sound.js",
   "/rut/program.js",
   "/rut/praise.js",
   "/rut/state.js",

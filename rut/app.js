@@ -2,9 +2,14 @@
 // rebuilds the current view from `state`, and every change goes through
 // commit(), which saves to this device at once and syncs shortly after.
 // Text fields save as you type without re-rendering, so focus is never lost.
+//
+// The game layer (game.js) rides on the log: every logged thing carries a
+// skill and XP, finds drop from orders, and commit() notices level-ups.
 
 import * as P from "./program.js";
+import * as G from "./game.js";
 import { pick } from "./praise.js";
+import { play, buzz } from "./sound.js";
 import * as S from "./state.js";
 import {
   Sync, device, newSecret, normalizeSecret, formatSecret, deriveKeys, fetchVault, deleteVault
@@ -47,6 +52,7 @@ const ICONS = {
   today: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   worry: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="17" height="12.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 11h17M9.5 15h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 7l1.5-3h7L17 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   plan: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 12l2.2 2.2L15.5 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  den: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5V11L12 4l8.5 7v9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 20.5v-4.5a3 3 0 0 1 6 0v4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 20.5h19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   progress: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 15l4.5-4.5 3.5 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 
@@ -73,14 +79,89 @@ function toast(text) {
   toast.t = setTimeout(() => $toast.classList.remove("show"), 3400);
 }
 
+const soundOn = () => state && state.profile.sound !== false;
 const praise = kind => toast(pick(kind, state.profile));
+
+// Praise plus the XP it earned, and a little tick.
+function reward(kind, got) {
+  let text = pick(got && got.big ? "bigOne" : kind, state.profile);
+  if (got && got.xp) {
+    const sk = G.SKILL[got.sk];
+    text += `   +${got.xp} ${sk.icon} ${sk.name}`;
+    if (soundOn()) play("tick");
+    buzz(12);
+  }
+  toast(text);
+}
+
+// ---------- celebrations ----------
+
+const queue = [];
+let showing = false;
+
+function celebrate(evt) {
+  queue.push(evt);
+  if (!showing) { showing = true; setTimeout(showNext, 380); }
+}
+
+function showNext() {
+  const evt = queue.shift();
+  if (!evt || !state) { showing = false; return; }
+  let cls, big, kicker, title, sub, sting, pattern;
+  if (evt.type === "loot") {
+    const it = evt.item;
+    cls = `loot ${it.rarity}`; big = it.icon;
+    kicker = `${G.RARITIES.find(r => r.id === it.rarity).label} find`;
+    title = it.name; sub = P.fill(it.flavor, state.profile);
+    sting = it.rarity; pattern = it.rarity === "legendary" ? [60, 60, 60, 60, 200] : it.rarity === "rare" ? [40, 50, 120] : [30];
+  } else if (evt.type === "level") {
+    cls = "level"; big = evt.skill.icon;
+    kicker = "Level up"; title = `${evt.skill.name} ${evt.level}`;
+    sub = `Total level ${evt.total}. ${evt.skill.about}`;
+    sting = "level"; pattern = [40, 60, 40, 60, 160];
+  } else {
+    cls = "theme"; big = "🎨";
+    kicker = "Unlocked"; title = `${evt.theme.name} theme`;
+    sub = `${evt.theme.blurb} Switch to it in the Den.`;
+    sting = "rare"; pattern = [40, 50, 120];
+  }
+  const particles = Array.from({ length: 16 }, (_, i) => {
+    const p = h("span", { class: "spark-p" });
+    p.style.setProperty("--a", `${(i / 16) * 360}deg`);
+    p.style.setProperty("--d", `${70 + (i % 4) * 22}px`);
+    return p;
+  });
+  const close = () => { overlay.remove(); setTimeout(showNext, 160); };
+  const overlay = h("div", { class: `burst ${cls}`, role: "dialog", "aria-modal": "true", "aria-label": `${kicker}: ${title}`, onclick: close },
+    h("div", { class: "burst-card", onclick: e => e.stopPropagation() },
+      h("div", { class: "burst-icon" }, h("span", null, big), particles),
+      h("p", { class: "eyebrow" }, kicker),
+      h("h2", null, title),
+      h("p", { class: "muted" }, sub),
+      h("button", { class: "btn primary wide", onclick: close }, evt.type === "loot" ? "Into the den" : "Hell yes")));
+  document.body.append(overlay);
+  overlay.querySelector("button").focus();
+  if (soundOn()) play(sting);
+  buzz(pattern);
+}
 
 // ---------- state changes ----------
 
+// Every change goes through here. It saves, re-renders, and celebrates any
+// level-up or theme unlock the change caused.
 function commit(fn, { rerender = true } = {}) {
-  fn(state);
+  const before = G.levels(state);
+  const out = fn(state);
   sync.save(state);
+  const after = G.levels(state);
+  for (const sk of G.SKILLS) {
+    if (after.skills[sk.id].level > before.skills[sk.id].level) {
+      celebrate({ type: "level", skill: sk, level: after.skills[sk.id].level, total: after.total });
+    }
+  }
+  for (const th of G.THEMES) if (th.need > 0 && before.total < th.need && after.total >= th.need) celebrate({ type: "theme", theme: th });
   if (rerender) render();
+  return out;
 }
 
 const now = () => new Date();
@@ -116,11 +197,63 @@ function prepareToday() {
   sync.save(state);
 }
 
+// Logs something that earned XP. A fixed id makes it once-only (re-logging
+// the same id just overwrites it).
+function earn(key, kind, text, sk, xp, id = S.newId("l:")) {
+  S.addLog(state, key, kind, text, id, now(), { sk, xp });
+  return { sk, xp };
+}
+
+// Rolls a find once per source. A miss is recorded too, so undo-and-redo
+// can't re-roll.
+function find(src, chance, minRarity = "common") {
+  const id = `d:${src}`;
+  if (state.loot[id]) return null;
+  const t = now();
+  if (Math.random() >= chance) { state.loot[id] = { u: t.getTime(), at: t.toISOString(), item: null }; return null; }
+  const item = G.rollFind(Math.random, { minRarity, pity: G.sinceLegendary(state) });
+  state.loot[id] = { u: t.getTime(), at: t.toISOString(), item: item.id };
+  celebrate({ type: "loot", item });
+  return item;
+}
+
+const ratings = () => state.ratings || {};
+
+function cardOf(pday) {
+  const { day } = today();
+  return P.cardFor(pday, state.profile, pday === day.pday ? day.swap : null, ratings());
+}
+
+// Resolves an order: done, floor version, or skip. Big ones (the carried
+// care orders) are worth more and always drop a rare-or-better find, as does
+// the last order of each week.
+function finishOrder(pday, how, key) {
+  const prev = S.resolution(state, pday);
+  if (prev && prev.how === "done" && how !== "done") return null;
+  const card = cardOf(pday);
+  const round = state.program.round;
+  const id = `o:${round}:${pday}`;
+  const sk = G.skillOfCard(card);
+  S.resolve(state, pday, how, key);
+  if (how === "done") {
+    const got = earn(key, "order", card.title, sk, card.carry ? G.XP.bigOne : G.XP.order, id);
+    find(`o:${round}:${pday}:done`, 1, card.carry || [7, 14, 21, 28].includes(pday) ? "rare" : "common");
+    return { ...got, big: card.carry };
+  }
+  if (how === "floor") {
+    const got = earn(key, "order", `Floor version: ${card.floor}`, sk, G.XP.floorVersion, id);
+    find(`o:${round}:${pday}:floor`, 0.5);
+    return got;
+  }
+  if (state.log[id]) state.log[id] = { ...state.log[id], del: true, u: stamp() };
+  return null;
+}
+
 // Marks the order a tool belongs to as done: today's, if today's order uses
 // that tool, otherwise the carried one (for therapist, the given day).
 function completeAction(action, pdayHint) {
   const { key, day } = today();
-  const todays = P.cardFor(day.pday, state.profile, day.swap);
+  const todays = cardOf(day.pday);
   let target = null;
   if (todays.action === action && !S.resolution(state, day.pday) && (!pdayHint || pdayHint === day.pday)) {
     target = day.pday;
@@ -132,12 +265,46 @@ function completeAction(action, pdayHint) {
     const r = S.resolution(state, pdayHint);
     if (!r || r.how !== "done") target = pdayHint;
   }
-  if (!target) return false;
-  const title = P.cardFor(target, state.profile).title;
-  S.resolve(state, target, "done", key);
-  S.addLog(state, key, "order", title, `o:${state.program.round}:${target}`);
-  return true;
+  if (!target) return null;
+  return finishOrder(target, "done", key);
 }
+
+// ---------- the order timer ----------
+
+let timer = null;
+try { timer = JSON.parse(localStorage.getItem("rut.timer") || "null"); } catch { timer = null; }
+
+function minutesIn(time) {
+  const m = /(\d+)\s*min/.exec(time || "");
+  return m ? Number(m[1]) : null;
+}
+
+function startTimer(key, pday, mins) {
+  timer = { end: Date.now() + mins * 60_000, key, pday, mins };
+  try { localStorage.setItem("rut.timer", JSON.stringify(timer)); } catch { /* fine */ }
+  if (soundOn()) play("tick");
+  render();
+}
+
+function stopTimer() {
+  timer = null;
+  try { localStorage.removeItem("rut.timer"); } catch { /* fine */ }
+}
+
+setInterval(() => {
+  if (!timer) return;
+  const left = timer.end - Date.now();
+  const el = document.getElementById("timer-left");
+  if (left <= 0) {
+    stopTimer();
+    if (soundOn()) play("timer");
+    buzz([200, 100, 200, 100, 300]);
+    toast("Time! Did it happen? Tap Done, or the floor version if that's what you got.");
+    if (state && !typing()) render();
+    return;
+  }
+  if (el) el.textContent = `${Math.floor(left / 60_000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")} left`;
+}, 1000);
 
 // ---------- shell ----------
 
@@ -155,10 +322,11 @@ function header() {
   const hour = new Date().getHours();
   const part = hour < 4 ? "Late night" : hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : hour < 22 ? "Evening" : "Late night";
   const name = state.profile.name ? `, ${state.profile.name}` : "";
+  const lv = G.levels(state);
   return h("header", { class: "top" },
-    h("button", { class: "brand", onclick: () => go("today"), "aria-label": "Today" },
+    h("button", { class: "brand", onclick: () => go("den"), "aria-label": `Total level ${lv.total}. Open the den` },
       h("span", { class: "brand-name" }, "Rut Breaker"),
-      h("span", { class: "greet" }, `${part}${name}.`)),
+      h("span", { class: "greet" }, h("span", { class: "lvl" }, `Lv ${lv.total}`), ` ${part}${name}.`)),
     h("div", { class: "top-actions" },
       h("span", { class: `sync-dot ${syncInfo.kind}`, title: syncInfo.text, "aria-label": syncInfo.text, id: "syncdot" }),
       h("button", { class: "rough", onclick: () => go("reset"), "aria-label": "Rough moment" }, icon("ring"), h("span", null, "Rough moment")),
@@ -170,7 +338,7 @@ function tabbar() {
     class: `tab${view === name ? " on" : ""}`, onclick: () => go(name), "aria-current": view === name ? "page" : null
   }, icon(ic), h("span", null, label));
   return h("nav", { class: "tabs" },
-    tab("today", "Today", "today"), tab("worries", "Worries", "worry"),
+    tab("today", "Today", "today"), tab("worries", "Worries", "worry"), tab("den", "Den", "den"),
     tab("plan", "Plan", "plan"), tab("progress", "Progress", "progress"));
 }
 
@@ -181,13 +349,20 @@ function updateSyncDot() {
   if (line) line.textContent = syncInfo.text;
 }
 
+function applyTheme() {
+  const t = state && state.profile.theme;
+  const ok = G.THEMES.find(x => x.id === t && x.need <= G.levels(state).total);
+  document.documentElement.dataset.theme = ok ? ok.id : "den";
+}
+
 function render() {
   if (!state) return;
   if (typing()) { pendingRender = true; return; }
   pendingRender = false;
+  applyTheme();
   if (!state.meta.introSeen) view = "intro";
   const fn = VIEWS[view] || VIEWS.today;
-  const chrome = !["intro"].includes(view);
+  const chrome = view !== "intro";
   $app.replaceChildren(...(chrome ? [header(), h("div", { class: "view" }, fn()), tabbar()] : [h("div", { class: "view" }, fn())]));
 }
 
@@ -208,26 +383,49 @@ function section(title, ...kids) {
   return h("section", { class: "card" }, title ? h("h2", null, title) : null, ...kids);
 }
 
+const VIEWS = {};
+
 // ---------- Today ----------
 
 function checkinStrip(day) {
-  const pickBtn = (field, n, label, extra) => h("button", {
-    class: `pill${day[field] === n ? " on" : ""}`, onclick: () => commit(() => {
-      patchDay({ [field]: n, ...(extra || {}) });
-      if (field === "mood" && n === 1 && !day.floorDay) { patchDay({ floorDay: true }); praise("floorDay"); }
-    })
+  const { key } = today();
+  const maybeQuick = () => {
+    const d = state.days[key];
+    if (d.mood && d.anx && d.wake && !state.log[`q:${key}`]) {
+      earn(key, "quick", "Quick check", "rhythm", G.XP.quick, `q:${key}`);
+      find(`q:${key}`, 0.25);
+      return true;
+    }
+    return false;
+  };
+
+  const pickBtn = (field, n, label) => h("button", {
+    class: `pill${day[field] === n ? " on" : ""}`, onclick: () => {
+      let done = false;
+      commit(() => {
+        patchDay({ [field]: n });
+        if (field === "mood" && n === 1 && !day.floorDay) patchDay({ floorDay: true });
+        done = maybeQuick();
+      });
+      if (field === "mood" && n === 1 && !day.floorDay) praise("floorDay");
+      else if (done) reward("checkin", { sk: "rhythm", xp: G.XP.quick });
+    }
   }, label);
 
-  const setWake = minsAgo => commit(() => {
-    const t = new Date(Date.now() - minsAgo * 60_000);
-    const wake = S.clockOf(t);
-    patchDay({ wake });
-    const { key } = today();
-    if (state.profile.anchor && S.nearAnchor(wake, state.profile.anchor)) {
-      S.setFloor(state, key, "anchor", true, `Up near ${P.formatClock(state.profile.anchor)}`);
-      praise("anchor");
-    }
-  });
+  const setWake = (minsAgo, exact) => {
+    let near = false, done = false;
+    commit(() => {
+      const wake = exact || S.clockOf(new Date(Date.now() - minsAgo * 60_000));
+      patchDay({ wake });
+      if (state.profile.anchor && S.nearAnchor(wake, state.profile.anchor) && !S.floorDone(state.days[key], "anchor")) {
+        S.setFloor(state, key, "anchor", true, `Up near ${P.formatClock(state.profile.anchor)}`, now(), { sk: "rhythm", xp: G.XP.floor.anchor });
+        near = true;
+      }
+      done = maybeQuick();
+    });
+    if (near) reward("anchor", { sk: "rhythm", xp: G.XP.floor.anchor });
+    else if (done) reward("checkin", { sk: "rhythm", xp: G.XP.quick });
+  };
 
   const filled = day.mood && day.anx && day.wake;
   if (filled && !checkinStrip.editing) {
@@ -238,7 +436,7 @@ function checkinStrip(day) {
   }
 
   return section(null,
-    h("p", { class: "eyebrow" }, "Quick check, 10 seconds"),
+    h("p", { class: "eyebrow" }, `Quick check · 10 seconds · +${G.XP.quick} 🌙`),
     h("div", { class: "q" }, h("span", { class: "q-label" }, "How heavy is today?"),
       h("div", { class: "pills" }, ["Flattened", "Heavy", "Meh", "Okay", "Good"].map((l, i) => pickBtn("mood", i + 1, l)))),
     h("div", { class: "q" }, h("span", { class: "q-label" }, "Anxiety?"),
@@ -249,25 +447,25 @@ function checkinStrip(day) {
         h("button", { class: "pill", onclick: () => setWake(60) }, "An hour ago"),
         h("button", { class: "pill", onclick: () => setWake(180) }, "3 hours ago"),
         h("input", { type: "time", class: "pill time", "aria-label": "Wake-up time", value: day.wake || "",
-          onchange: e => { if (e.target.value) commit(() => patchDay({ wake: e.target.value })); } }))),
+          onchange: e => { if (e.target.value) setWake(0, e.target.value); } }))),
     filled ? h("button", { class: "link", onclick: () => { checkinStrip.editing = false; render(); } }, "Done") : null);
 }
 
 function orderCard(key, day) {
-  const card = P.cardFor(day.pday, state.profile, day.swap);
+  const card = cardOf(day.pday);
   const res = S.resolution(state, day.pday);
   const phase = P.phaseFor(day.pday);
   const maint = day.pday > P.PROGRAM_DAYS;
   const eyebrow = maint ? `Maintenance · day ${day.pday}` : `Day ${day.pday} of ${P.PROGRAM_DAYS} · ${phase.name}`;
   const round = state.program.round;
+  const sk = G.SKILL[G.skillOfCard(card)];
 
-  const resolve = how => commit(() => {
-    S.resolve(state, day.pday, how, key);
-    const id = `o:${round}:${day.pday}`;
-    if (how === "done") S.addLog(state, key, "order", card.title, id);
-    else if (how === "floor") S.addLog(state, key, "order", `Floor version: ${card.floor}`, id);
-    else if (state.log[id]) state.log[id] = { ...state.log[id], del: true, u: stamp() };
-  }) || praise(how === "done" ? "order" : how === "floor" ? "floorVersion" : "skip");
+  const resolve = how => {
+    const got = commit(() => finishOrder(day.pday, how, key));
+    if (timer && timer.key === key) stopTimer();
+    if (how === "skip") praise("skip");
+    else reward(how === "done" ? "order" : "floorVersion", got);
+  };
 
   const progress = h("div", { class: "dots", "aria-hidden": "true" },
     Array.from({ length: P.PROGRAM_DAYS }, (_, i) => {
@@ -276,13 +474,27 @@ function orderCard(key, day) {
     }));
 
   if (res) {
-    const next = P.cardFor(day.pday + 1, state.profile);
+    const next = P.cardFor(day.pday + 1, state.profile, null, ratings());
     const word = res.how === "done" ? "Done" : res.how === "floor" ? "Floor version done" : "Skipped";
+    const ck = P.cardKey(card);
+    const rated = ratings()[ck] && ratings()[ck].v;
+    const rate = v => commit(() => { state.ratings[ck] = { u: stamp(), v: rated === v ? 0 : v }; }) || toast(v > 0 ? "Noted: more like this." : "Noted: it won't come back in your rotation.");
+    const extraId = `x:${round}:${day.pday}`;
     return h("section", { class: `card order resolved ${res.how}` },
       h("p", { class: "eyebrow" }, eyebrow),
       maint ? null : progress,
       h("h2", null, card.title),
       h("p", { class: "resolved-line" }, res.how !== "skip" ? icon("check", "ico ok") : null, `${word} · ${fmtTime(res.at)}`),
+      res.how === "done" && !state.log[extraId]
+        ? h("button", { class: "btn secondary wide", onclick: () => {
+            const got = commit(() => earn(key, "extra", `Went further on: ${card.title}`, sk.id, G.XP.extra, extraId));
+            reward("order", got);
+          } }, `Went further than asked? +${G.XP.extra} ${sk.icon}`)
+        : null,
+      h("div", { class: "rate" },
+        h("span", { class: "muted small" }, "Playtest this order:"),
+        h("button", { class: `thumb${rated > 0 ? " on" : ""}`, onclick: () => rate(1), "aria-label": "More like this" }, "👍"),
+        h("button", { class: `thumb${rated < 0 ? " on" : ""}`, onclick: () => rate(-1), "aria-label": "Less like this" }, "👎")),
       h("p", { class: "muted" }, `Tomorrow: ${next.title}`),
       h("button", { class: "link", onclick: () => commit(() => {
         S.unresolve(state, day.pday);
@@ -293,10 +505,15 @@ function orderCard(key, day) {
 
   const tool = card.action ? TOOL_LABELS[card.action] : null;
   const swapOpen = orderCard.swapOpen === key;
-  return h("section", { class: `card order${day.floorDay ? " floorday" : ""}` },
+  const mins = minutesIn(card.time);
+  const running = timer && timer.key === key && timer.pday === day.pday;
+  const kicker = card.carry
+    ? `Big one · +${G.XP.bigOne} ${sk.icon} ${sk.name} · guaranteed rare find`
+    : `Today's order · +${G.XP.order} ${sk.icon} ${sk.name} · a find`;
+  return h("section", { class: `card order${day.floorDay ? " floorday" : ""}${card.carry ? " big" : ""}` },
     h("p", { class: "eyebrow" }, eyebrow),
     maint ? null : progress,
-    h("p", { class: "kicker" }, "Today's order"),
+    h("p", { class: "kicker" }, kicker),
     h("h2", { class: "order-title" }, card.title),
     day.floorDay
       ? h("div", { class: "floor-callout" }, h("strong", null, "Floor day. Just this: "), card.floor)
@@ -305,20 +522,25 @@ function orderCard(key, day) {
     h("div", { class: "chips" },
       h("span", { class: "chip" }, card.time),
       h("span", { class: "chip ghost" }, `Done when: ${card.done}`)),
+    running
+      ? h("div", { class: "timer" }, h("span", { class: "timer-left", id: "timer-left" }, "…"),
+          h("button", { class: "link", onclick: () => { stopTimer(); render(); } }, "Stop the clock"))
+      : mins ? h("button", { class: "btn secondary wide", onclick: () => startTimer(key, day.pday, mins) }, `Start the clock: ${mins} min`) : null,
     tool ? h("button", { class: "btn secondary wide", onclick: () => go(card.action) }, tool) : null,
     h("div", { class: "actions" },
       h("button", { class: "btn primary", onclick: () => resolve("done") }, icon("check"), "Done"),
-      h("button", { class: "btn", onclick: () => resolve("floor") }, "Did the floor version")),
+      h("button", { class: "btn", onclick: () => resolve("floor") }, `Floor version (+${G.XP.floorVersion})`)),
     h("details", { class: "why" }, h("summary", null, "Why this works"), h("p", null, card.why),
       h("p", { class: "muted" }, `Floor version: ${card.floor}`)),
     h("div", { class: "row-links" },
       !card.carry ? h("button", { class: "link", onclick: () => { orderCard.swapOpen = swapOpen ? null : key; render(); } }, "Swap for something else") : null,
       h("button", { class: "link", onclick: () => resolve("skip") }, "Not today")),
     swapOpen ? h("div", { class: "swaps" },
-      P.swapsFor(card, [card.bankId]).slice(0, 4).map(b => {
-        const c = P.cardFor(day.pday, state.profile, b.id);
+      P.swapsFor(card, [card.bankId], state.profile, ratings()).slice(0, 5).map(b => {
+        const c = P.cardFor(day.pday, state.profile, b.id, ratings());
+        const bs = G.SKILL[G.skillOfCard(c)];
         return h("button", { class: "swap", onclick: () => { orderCard.swapOpen = null; commit(() => patchDay({ swap: b.id })); } },
-          h("strong", null, c.title), h("span", null, `${c.time} · ${c.order}`));
+          h("strong", null, `${bs.icon} ${c.title}`), h("span", null, `${c.time} · ${c.order}`));
       }),
       day.swap ? h("button", { class: "link", onclick: () => { orderCard.swapOpen = null; commit(() => patchDay({ swap: null })); } }, "Back to the original order") : null)
       : null);
@@ -341,15 +563,23 @@ function floorCard(key, day) {
   return section(day.floorDay ? "The floor (floor day: just these)" : "The floor",
     h("ul", { class: "floor" }, items.map(it => {
       const done = S.floorDone(day, it.id) || (it.id === "anchor" && S.nearAnchor(day.wake, state.profile.anchor));
+      const sk = G.FLOOR_SKILL[it.id], xp = G.XP.floor[it.id];
       return h("li", null, h("button", {
         class: `floor-item${done ? " done" : ""}`, "aria-pressed": done ? "true" : "false",
-        onclick: () => commit(() => S.setFloor(state, key, it.id, !done, it.label)) || (!done && praise(it.id))
+        onclick: () => {
+          commit(() => {
+            S.setFloor(state, key, it.id, !done, it.label, now(), { sk, xp });
+            if (!done) find(`f:${key}:${it.id}`, 0.08);
+          });
+          if (!done) reward(it.id, { sk, xp });
+        }
       },
         h("span", { class: "box" }, done ? icon("check") : null),
-        h("span", { class: "fl-text" }, h("span", { class: "fl-label" }, it.label), h("span", { class: "fl-tip" }, it.tip))));
+        h("span", { class: "fl-text" }, h("span", { class: "fl-label" }, it.label), h("span", { class: "fl-tip" }, it.tip)),
+        h("span", { class: "fl-xp" }, `+${xp} ${G.SKILL[sk].icon}`)));
     })),
     h("label", { class: "switch" },
-      h("input", { type: "checkbox", checked: !!day.floorDay, onchange: e => commit(() => patchDay({ floorDay: e.target.checked })) || (e.target.checked && praise("floorDay")) }),
+      h("input", { type: "checkbox", checked: !!day.floorDay, onchange: e => { commit(() => patchDay({ floorDay: e.target.checked })); if (e.target.checked) praise("floorDay"); } }),
       h("span", null, "Floor day: rough day, only the core three count")));
 }
 
@@ -358,24 +588,48 @@ function sparkCard(key, day) {
   if (!sparks.length) return null;
   const res = S.resolution(state, day.pday);
   return section(res ? "You earned a spark" : "After the order: a spark",
-    h("p", { class: "muted" }, res ? "Go do one. No guilt, it's part of the program." : "Fun is part of the program, not a reward for being perfect."),
-    h("div", { class: "pills" }, sparks.map(sp => h("button", {
-      class: "pill", onclick: () => commit(() => S.addLog(state, key, "spark", `Spark: ${sp}`)) || praise("generic")
-    }, sp))));
+    h("p", { class: "muted" }, res ? "Go do one. No guilt: fun is part of the program." : "Fun is part of the program, not a reward for being perfect."),
+    h("div", { class: "pills" }, sparks.map(sp => {
+      const id = `s:${key}:${sp}`;
+      const did = state.log[id] && !state.log[id].del;
+      return h("button", {
+        class: `pill${did ? " on" : ""}`, onclick: () => {
+          if (did) { toast("Already logged today. Enjoy it anyway."); return; }
+          const got = commit(() => earn(key, "spark", `Spark: ${sp}`, "joy", G.XP.spark, id));
+          reward("generic", got);
+        }
+      }, sp);
+    })));
+}
+
+function denStrip() {
+  const lv = G.levels(state);
+  const next = G.nextUnlock(lv.total);
+  const col = G.collection(state);
+  const prevNeed = [...G.THEMES].reverse().find(t => t.need <= lv.total)?.need || 0;
+  const pct = next ? (lv.total - prevNeed) / (next.need - prevNeed) : 1;
+  const bar = h("span", { class: "bar" }, h("span", { class: "fill" }));
+  bar.firstChild.style.width = `${Math.round(pct * 100)}%`;
+  return h("button", { class: "card strip", onclick: () => go("den") },
+    h("span", { class: "strip-top" },
+      h("strong", null, `Total level ${lv.total}`),
+      h("span", { class: "muted small" }, `Finds ${col.found}/${col.total}`)),
+    bar,
+    h("span", { class: "muted small" }, next ? `${next.need - lv.total} more level${next.need - lv.total === 1 ? "" : "s"} to unlock the ${next.name} theme` : "Every theme unlocked."));
 }
 
 function doneToday(key) {
   const items = S.logFor(state, key);
+  const xp = items.reduce((a, l) => a + (l.xp || 0), 0);
   const t = S.totals(state);
   return section("Done today",
     items.length
-      ? h("ul", { class: "ledger" }, items.map(l => h("li", null, h("span", { class: "time" }, fmtTime(l.at)), l.text)))
+      ? h("ul", { class: "ledger" }, items.map(l => h("li", null, h("span", { class: "time" }, fmtTime(l.at)), h("span", { class: "grow" }, l.text),
+          l.xp ? h("span", { class: "muted small" }, `+${l.xp}`) : null)))
       : h("p", { class: "muted" }, "Nothing yet. One tap on the floor and this starts filling up."),
-    h("p", { class: "muted small" }, `${t.done} things done across ${t.days} day${t.days === 1 ? "" : "s"} you showed up.`),
-    h("button", { class: `btn wide${new Date().getHours() >= 19 || new Date().getHours() < 4 ? " primary" : ""}`, onclick: () => go("close") }, "Close the day"));
+    h("p", { class: "muted small" }, `${xp} XP today · ${t.done} things done across ${t.days} day${t.days === 1 ? "" : "s"} you showed up.`),
+    h("button", { class: `btn wide${new Date().getHours() >= 19 || new Date().getHours() < 4 ? " primary" : ""}`, onclick: () => go("close") }, `Close the day (+${G.XP.close} 🌙)`));
 }
-
-const VIEWS = {};
 
 VIEWS.today = () => {
   const { key, day } = today();
@@ -394,12 +648,15 @@ VIEWS.today = () => {
       h("p", { class: "eyebrow" }, "Yesterday-you said the first move is"),
       h("p", { class: "big" }, `“${prev.intention}”`),
       h("div", { class: "actions" },
-        h("button", { class: "btn primary", onclick: () => commit(() => { S.addLog(state, key, "first", `First move: ${prev.intention}`); patchDay({ intentionSeen: true }); }) || praise("generic") }, "Did it"),
+        h("button", { class: "btn primary", onclick: () => {
+          const got = commit(() => { patchDay({ intentionSeen: true }); return earn(key, "first", `First move: ${prev.intention}`, "rhythm", G.XP.first, `fm:${key}`); });
+          reward("generic", got);
+        } }, `Did it (+${G.XP.first} 🌙)`),
         h("button", { class: "btn", onclick: () => commit(() => patchDay({ intentionSeen: true })) }, "Later"))));
   }
 
   const phase = P.phaseFor(day.pday);
-  if ((day.pday === phase.days?.[0] || (day.pday === P.PROGRAM_DAYS + 1)) && !day.phaseSeen) {
+  if ((day.pday === phase.days?.[0] || day.pday === P.PROGRAM_DAYS + 1) && !day.phaseSeen) {
     out.push(h("section", { class: "card banner soft" },
       h("p", { class: "eyebrow" }, phase.n <= 4 ? `Week ${phase.n}: ${phase.name}` : phase.name),
       h("p", null, phase.intro),
@@ -410,29 +667,30 @@ VIEWS.today = () => {
 
   if (day.pday > P.PROGRAM_DAYS && S.checkinDue(state, key)) {
     out.push(h("section", { class: "card banner" },
-      h("p", null, "Weekly check-in is due."),
+      h("p", null, `Weekly check-in is due. +${G.XP.check} 🔥 and an uncommon-or-better find.`),
       h("button", { class: "btn primary", onclick: () => go("checkin") }, "Start the check-in")));
   }
 
   const open = S.stillOpen(state, day.pday);
   if (open.length) {
     out.push(section("Still open",
-      h("p", { class: "muted small" }, "These stay here until they're done. You asked to be reminded until it happens."),
+      h("p", { class: "muted small" }, `Big ones: +${G.XP.bigOne} XP and a guaranteed rare find each. They wait here until they're done.`),
       h("ul", { class: "open-list" }, open.map(d => {
         const c = P.cardFor(d.day, state.profile);
         return h("li", null, h("button", { class: "open-item", onclick: () => go(d.action) },
-          h("strong", null, c.title), h("span", null, c.floor ? `Smallest step: ${c.floor}` : "")));
+          h("strong", null, c.title), h("span", null, `Smallest step: ${c.floor}`)));
       }))));
   }
 
   out.push(orderCard(key, day));
+  out.push(denStrip());
 
   if (day.pday === P.PROGRAM_DAYS && S.resolution(state, P.PROGRAM_DAYS) && !state.program.chose) {
     out.push(section("What's next?",
       h("p", null, "You finished the 28 days. Pick one:"),
       h("div", { class: "actions" },
         h("button", { class: "btn primary", onclick: () => commit(() => { state.program = { ...state.program, chose: "rotation", u: stamp() }; }) }, "My keeper rotation"),
-        h("button", { class: "btn", onclick: () => { if (confirm("Start the 28 days over from day 1? Your history, plan and check-ins stay.")) commit(() => S.restartProgram(state)); } }, "Run the 28 days again"))));
+        h("button", { class: "btn", onclick: () => { if (confirm("Start the 28 days over from day 1? Your history, levels, finds and check-ins stay.")) commit(() => S.restartProgram(state)); } }, "Run the 28 days again"))));
   }
 
   out.push(floorCard(key, day));
@@ -466,7 +724,11 @@ VIEWS.reset = () => {
         h("li", null, "Put on music you love, loud."),
         h("li", null, "Message someone from your plan. Just 'hey, rough night'."),
         h("li", null, "Do the next tiny thing: water, food, or the floor.")),
-      h("button", { class: "btn wide", onclick: () => { const { key } = today(); commit(() => S.addLog(state, key, "reset", "Rode out a rough moment")); praise("reset"); } }, "I rode it out")),
+      h("button", { class: "btn wide", onclick: () => {
+        const { key } = today();
+        const got = commit(() => earn(key, "reset", "Rode out a rough moment", "nerve", G.XP.reset));
+        reward("reset", got);
+      } }, `I rode it out (+${G.XP.reset} 🔥)`)),
     h("section", { class: "card help" },
       h("h2", null, "Still bad? This is what these are for."),
       h("div", { class: "actions" },
@@ -513,7 +775,7 @@ VIEWS.plan = () => {
   const s = state.safety;
   const onToday = (() => {
     const { day } = today();
-    const c = P.cardFor(day.pday, state.profile, day.swap);
+    const c = cardOf(day.pday);
     return (c.action === "safety" && !S.resolution(state, day.pday)) || S.stillOpen(state, day.pday).some(d => d.action === "safety");
   })();
   return [
@@ -527,11 +789,11 @@ VIEWS.plan = () => {
       h("p", { class: "muted small" }, "In danger right now: 911 or the nearest ER.")),
     P.SAFETY_SECTIONS.map((sec, i) => section(`${i + 1}. ${sec.title}`,
       h("p", { class: "muted small" }, sec.hint),
-      h("textarea", { rows: Math.max(3, (s[sec.id] || "").split("\n").length + 1), value: s[sec.id] || "", "aria-label": sec.title,
+      h("textarea", { rows: 3, value: s[sec.id] || "", "aria-label": sec.title,
         oninput: e => commit(() => { state.safety = { ...state.safety, [sec.id]: e.target.value, u: stamp() }; }, { rerender: false }) }))),
     h("section", { class: "card" },
       h("p", { class: "muted small" }, "Take a screenshot of this page so you have it even without signal. Edits save as you type."),
-      onToday ? h("button", { class: "btn primary wide", onclick: () => { commit(() => completeAction("safety")); praise("order"); go("today"); } }, "It's mine now") : null)
+      onToday ? h("button", { class: "btn primary wide", onclick: () => { const got = commit(() => completeAction("safety")); reward("order", got); go("today"); } }, `It's mine now (+${G.XP.bigOne} 🔥)`) : null)
   ];
 };
 
@@ -544,15 +806,16 @@ async function copy(text, done = "Copied.") {
 
 VIEWS.prescriber = () => {
   const text = state.notes.prescriber || P.TEMPLATES.prescriber;
+  const ta = h("textarea", { rows: 12, value: text, "aria-label": "Prescriber message",
+    oninput: e => commit(() => setNotes({ prescriber: e.target.value }), { rerender: false }) });
   return [
     back(),
     section("Message to your prescriber",
       h("p", null, "Edit anything that isn't true. Then send it however you normally reach them: patient portal, text, or read it out on a call."),
-      h("textarea", { rows: 12, value: text, "aria-label": "Prescriber message",
-        oninput: e => commit(() => setNotes({ prescriber: e.target.value }), { rerender: false }) }),
+      ta,
       h("div", { class: "actions" },
-        h("button", { class: "btn", onclick: () => copy(document.querySelector("textarea").value, "Message copied. Paste it in.") }, "Copy message"),
-        h("button", { class: "btn primary", onclick: () => { commit(() => completeAction("prescriber")); praise("order"); go("today"); } }, "I sent it")),
+        h("button", { class: "btn", onclick: () => copy(ta.value, "Message copied. Paste it in.") }, "Copy message"),
+        h("button", { class: "btn primary", onclick: () => { const got = commit(() => completeAction("prescriber")); reward("order", got); go("today"); } }, `I sent it (+${G.XP.bigOne} 🔥)`)),
       h("p", { class: "muted small" }, "No portal? Call the office and say: 'I need to send a message to my prescriber, it's about my medication and mood.' Then read this out."))
   ];
 };
@@ -560,6 +823,7 @@ VIEWS.prescriber = () => {
 VIEWS.therapist = () => {
   const tmpl = P.TEMPLATES.therapist.replace("[your name]", state.profile.name || "[your name]");
   const { day } = today();
+  const done = pd => { const got = commit(() => completeAction("therapist", pd)); reward("order", got); go("today"); };
   return [
     back(),
     section("Find a therapist",
@@ -571,13 +835,13 @@ VIEWS.therapist = () => {
       h("h2", null, "Your shortlist"),
       h("textarea", { rows: 4, value: state.notes.therapists || "", placeholder: "One per line: name, email or phone",
         oninput: e => commit(() => setNotes({ therapists: e.target.value }), { rerender: false }) }),
-      h("button", { class: "btn primary wide", onclick: () => { commit(() => completeAction("therapist", 16)); praise("order"); go("today"); } }, "Saved my shortlist")),
+      h("button", { class: "btn primary wide", onclick: () => done(16) }, "Saved my shortlist")),
     section("Message to send them",
       h("p", { class: "tmpl" }, tmpl),
       h("div", { class: "actions" },
         h("button", { class: "btn", onclick: () => copy(tmpl, "Template copied.") }, "Copy template"),
         day.pday >= 20 || S.resolution(state, 16)
-          ? h("button", { class: "btn primary", onclick: () => { commit(() => completeAction("therapist", 20)); praise("order"); go("today"); } }, "I sent them")
+          ? h("button", { class: "btn primary", onclick: () => done(20) }, "I sent them")
           : null))
   ];
 };
@@ -598,17 +862,26 @@ VIEWS.worries = () => {
   const park = () => {
     const text = input.value.trim();
     if (!text) return;
-    commit(() => { state.worries[S.newId("w:")] = { u: stamp(), at: now().toISOString(), key, text, status: "parked" }; });
-    praise("worryParked");
+    const got = commit(() => {
+      state.worries[S.newId("w:")] = { u: stamp(), at: now().toISOString(), key, text, status: "parked" };
+      return earn(key, "worry", "Parked a worry", "nerve", G.XP.park);
+    });
+    reward("worryParked", got);
   };
 
-  const setW = (id, patch) => commit(() => { state.worries[id] = { ...state.worries[id], ...patch, u: stamp() }; });
+  const handle = (id, patch, text) => {
+    const got = commit(() => {
+      state.worries[id] = { ...state.worries[id], ...patch, u: stamp() };
+      return earn(key, "worry", text, "nerve", G.XP.worryDone);
+    });
+    reward("worryDone", got);
+  };
 
   return [
     section("Park a worry",
       h("p", { class: "muted" }, `Get it out of your head. It waits here until your worry window at ${P.formatClock(wt)}.`),
       input,
-      h("button", { class: "btn primary wide", onclick: park }, "Park it")),
+      h("button", { class: "btn primary wide", onclick: park }, `Park it (+${G.XP.park} 🔥)`)),
     section(processing ? "Worry window: go through the box" : `Parked (${parked.length})`,
       parked.length ? null : h("p", { class: "muted" }, "Nothing parked. Nice."),
       h("ul", { class: "worries" }, parked.map(([id, w]) => h("li", { class: "worry" },
@@ -619,16 +892,20 @@ VIEWS.worries = () => {
             h("button", { class: "btn", onclick: () => {
               const v = document.getElementById(`ns-${id}`).value.trim();
               if (!v) { toast("Write the next step first, even a tiny one."); return; }
-              setW(id, { status: "next", next: v }); praise("worryDone");
+              handle(id, { status: "next", next: v }, "Gave a worry a next step");
             } }, "Next step"),
-            h("button", { class: "btn", onclick: () => { setW(id, { status: "released" }); praise("worryDone"); } }, "Can't control it: let it go")))
+            h("button", { class: "btn", onclick: () => handle(id, { status: "released" }, "Let a worry go") }, "Can't control it: let it go")))
           : null))),
       !processing && parked.length ? h("button", { class: "btn wide", onclick: () => { VIEWS.worries.processing = true; render(); } }, "Open the window now") : null),
     steps.length ? section("Next steps from worries",
       h("ul", { class: "floor" }, steps.map(([id, w]) => h("li", null, h("button", { class: "floor-item", onclick: () => {
-        commit(() => { state.worries[id] = { ...w, doneAt: now().toISOString(), u: stamp() }; S.addLog(state, key, "worry", `Did: ${w.next}`); });
-        praise("order");
-      } }, h("span", { class: "box" }), h("span", { class: "fl-text" }, h("span", { class: "fl-label" }, w.next), h("span", { class: "fl-tip" }, `For: ${w.text}`))))))) : null,
+        const got = commit(() => {
+          state.worries[id] = { ...w, doneAt: now().toISOString(), u: stamp() };
+          return earn(key, "worry", `Did: ${w.next}`, "nerve", G.XP.step);
+        });
+        reward("order", got);
+      } }, h("span", { class: "box" }), h("span", { class: "fl-text" }, h("span", { class: "fl-label" }, w.next), h("span", { class: "fl-tip" }, `For: ${w.text}`)),
+        h("span", { class: "fl-xp" }, `+${G.XP.step} 🔥`)))))) : null,
     section("Your worry window",
       h("p", { class: "muted small" }, "15 minutes each evening when worrying is allowed. Outside it, park and move on."),
       h("input", { type: "time", value: wt, "aria-label": "Worry window time",
@@ -648,6 +925,7 @@ VIEWS.checkin = () => {
     h("button", { class: "back", onclick: () => { VIEWS.checkin.st = null; go("today"); } }, "← Not now"),
     h("section", { class: "card checkin" },
       h("p", { class: "eyebrow" }, `${st.i + 1} of ${qs.length} · over the last 2 weeks, how often have you been bothered by:`),
+      h("div", { class: "qbar" }, h("span", { class: "fill", style: `width:${Math.round((st.i / qs.length) * 100)}%` })),
       h("h2", { class: "q-text" }, text),
       h("div", { class: "answers" }, P.ANSWERS.map((a, v) => h("button", {
         class: `answer${st[which][idx] === v ? " on" : ""}`, onclick: () => { st[which][idx] = v; st.i++; render(); }
@@ -657,18 +935,19 @@ VIEWS.checkin = () => {
 };
 
 function checkinResults(st) {
-  const prev = S.checksSorted(state).pop() || null;
   const current = { phq: st.phq, gad: st.gad };
   if (!st.saved) {
+    st.prev = S.checksSorted(state).pop() || null;
     const { key } = today();
+    const id = S.newId("c:");
     commit(() => {
-      state.checks[S.newId("c:")] = { u: stamp(), at: now().toISOString(), key, phq: st.phq, gad: st.gad };
-      S.addLog(state, key, "checkin", "Weekly check-in");
+      state.checks[id] = { u: stamp(), at: now().toISOString(), key, phq: st.phq, gad: st.gad };
+      earn(key, "checkin", "Weekly check-in", "nerve", G.XP.check);
+      find(`c:${id}`, 1, "uncommon");
       completeAction("checkin");
     }, { rerender: false });
     st.saved = true;
-    st.prev = prev;
-    setTimeout(() => praise("checkin"), 300);
+    setTimeout(() => reward("checkin", { sk: "nerve", xp: G.XP.check }), 200);
   }
   const flags = S.checkFlags(current, st.prev);
   const p = S.score(st.phq), g = S.score(st.gad);
@@ -679,7 +958,7 @@ function checkinResults(st) {
       h("div", { class: "scores" },
         h("div", { class: "score" }, h("span", { class: "num" }, p), h("span", { class: "of" }, "/27"), h("span", { class: "lbl" }, `Depression (PHQ-9): ${P.phqBand(p)}${delta(p, st.prev && st.prev.phqScore)}`)),
         h("div", { class: "score" }, h("span", { class: "num" }, g), h("span", { class: "of" }, "/21"), h("span", { class: "lbl" }, `Anxiety (GAD-7): ${P.gadBand(g)}${delta(g, st.prev && st.prev.gadScore)}`))),
-      h("p", { class: "muted small" }, "These are screening scores, not a diagnosis. They're most useful as a trend, and to show your prescriber.")),
+      h("p", { class: "muted small" }, "These are screening scores, not a diagnosis. They're most useful as a trend, and to show your prescriber."))
   ];
   if (flags.urgent) {
     out.push(h("section", { class: "card help" },
@@ -724,11 +1003,12 @@ VIEWS.anchor = () => {
       input,
       h("button", { class: "btn primary wide", onclick: () => {
         if (!input.value) return;
-        commit(() => { setProfile({ anchor: input.value }); completeAction("anchor"); });
-        toast(`Anchor set: ${P.formatClock(input.value)}. Now set an alarm for it.`);
+        const got = commit(() => { setProfile({ anchor: input.value }); return completeAction("anchor"); });
+        if (got) reward("order", got);
+        else toast(`Anchor set: ${P.formatClock(input.value)}.`);
         go("today");
       } }, "Set my anchor"),
-      h("p", { class: "muted small" }, "Then set a phone alarm for it. In the first half hour after it goes off, get some daylight."))
+      h("p", { class: "muted small" }, "Then set a phone alarm for it. Waking near it ticks a floor item by itself (+15 🌙)."))
   ];
 };
 
@@ -739,8 +1019,9 @@ VIEWS.runway = () => {
     const saved = parseFloat(String(n.runwaySaved).replace(/[^0-9.]/g, ""));
     return must > 0 && saved >= 0 ? (saved / must).toFixed(1) : null;
   };
-  const out = h("p", { class: "big", id: "runway" }, months() ? `Runway: about ${months()} months.` : "Runway: fill in both numbers.");
-  const upd = patch => commit(() => setNotes(patch), { rerender: false }) || (document.getElementById("runway").textContent = months() ? `Runway: about ${months()} months.` : "Runway: fill in both numbers.");
+  const line = () => (months() ? `Runway: about ${months()} months.` : "Runway: fill in both numbers.");
+  const out = h("p", { class: "big", id: "runway" }, line());
+  const upd = patch => { commit(() => setNotes(patch), { rerender: false }); Object.assign(n, patch); document.getElementById("runway").textContent = line(); };
   return [
     back(),
     section("Put edges on the money worry",
@@ -752,7 +1033,7 @@ VIEWS.runway = () => {
       h("label", { class: "field" }, "If my income stopped, the first thing I'd do is…",
         h("textarea", { rows: 3, value: n.firstMove || "", oninput: e => commit(() => setNotes({ firstMove: e.target.value }), { rerender: false }) })),
       h("p", { class: "muted small" }, "These numbers stay encrypted in your vault. Nobody else sees them."),
-      h("button", { class: "btn primary wide", onclick: () => { commit(() => completeAction("runway")); praise("order"); go("today"); } }, "Done"))
+      h("button", { class: "btn primary wide", onclick: () => { const got = commit(() => completeAction("runway")); reward("order", got); go("today"); } }, "Done"))
   ];
 };
 
@@ -769,13 +1050,14 @@ VIEWS.compassion = () => {
       h("button", { class: "btn primary wide", onclick: () => {
         if (!a.value.trim() || !b.value.trim()) { toast("Both boxes, even a few words each."); return; }
         const { key } = today();
-        commit(() => {
+        const got = commit(() => {
           state.journal[S.newId("j:")] = { u: stamp(), at: now().toISOString(), a: a.value.trim(), b: b.value.trim() };
-          S.addLog(state, key, "compassion", "Rewrote the failure voice");
-          completeAction("compassion");
+          const order = completeAction("compassion");
+          const j = earn(key, "compassion", "Rewrote the failure voice", "nerve", G.XP.compassion);
+          return order || j;
         });
-        praise("order"); go("today");
-      } }, "Save")),
+        reward("order", got); go("today");
+      } }, `Save (+${G.XP.compassion} 🔥)`)),
     past.length ? section("Earlier rewrites", h("ul", { class: "plain" }, past.map(j => h("li", null, h("span", { class: "muted" }, j.a), h("br"), h("strong", null, j.b))))) : null
   ];
 };
@@ -786,18 +1068,19 @@ VIEWS.keepers = () => {
   return [
     back(),
     section("Name what helped",
-      h("p", null, "Mark up to 5. After day 28, your daily order rotates through these."),
+      h("p", null, "Mark up to 5. After day 28, your daily order rotates through these. Your 👍 ratings are flagged."),
       h("ul", { class: "floor" }, candidates.map(d => {
         const on = chosen.has(d.day);
         const c = P.cardFor(d.day, state.profile);
         const r = S.resolution(state, d.day);
+        const liked = ratings()[`d${d.day}`] && ratings()[`d${d.day}`].v > 0;
         return h("li", null, h("button", { class: `floor-item${on ? " done" : ""}`, onclick: () => {
           if (!on && chosen.size >= 5) { toast("Five max. Unmark one first."); return; }
           commit(() => setProfile({ keepers: on ? [...chosen].filter(x => x !== d.day) : [...chosen, d.day] }));
         } }, h("span", { class: "box" }, on ? icon("check") : null),
-          h("span", { class: "fl-text" }, h("span", { class: "fl-label" }, c.title), h("span", { class: "fl-tip" }, r ? (r.how === "skip" ? "skipped" : "you did this") : "not reached yet"))));
+          h("span", { class: "fl-text" }, h("span", { class: "fl-label" }, `${liked ? "👍 " : ""}${c.title}`), h("span", { class: "fl-tip" }, r ? (r.how === "skip" ? "skipped" : "you did this") : "not reached yet"))));
       })),
-      h("button", { class: "btn primary wide", onclick: () => { if (!chosen.size) { toast("Mark at least one."); return; } commit(() => completeAction("keepers")); praise("order"); go("today"); } }, "These are my keepers"))
+      h("button", { class: "btn primary wide", onclick: () => { if (!chosen.size) { toast("Mark at least one."); return; } const got = commit(() => completeAction("keepers")); reward("order", got); go("today"); } }, "These are my keepers"))
   ];
 };
 
@@ -813,21 +1096,76 @@ VIEWS.close = () => {
     "Open Rut Breaker before my phone feed"
   ];
   const input = h("input", { type: "text", value: day.intention || "", placeholder: "When I wake up, I'll…", "aria-label": "Tomorrow's first move" });
+  const xp = items.reduce((a, l) => a + (l.xp || 0), 0);
   return [
     back(),
     section("Close the day",
       items.length
-        ? [h("p", null, `You did ${items.length} thing${items.length === 1 ? "" : "s"} today:`),
+        ? [h("p", null, `You did ${items.length} thing${items.length === 1 ? "" : "s"} today, for ${xp} XP:`),
            h("ul", { class: "ledger" }, items.map(l => h("li", null, h("span", { class: "time" }, fmtTime(l.at)), l.text)))]
         : h("p", null, "Quiet day. You still opened this, and that's not nothing."),
       h("h2", null, "Tomorrow's first move"),
-      h("p", { class: "muted small" }, "Decide it now, so morning-you doesn't have to."),
+      h("p", { class: "muted small" }, "Decide it now, so morning-you doesn't have to. Doing it tomorrow is worth +15 🌙."),
       input,
       h("div", { class: "pills" }, ideas.map(i => h("button", { class: "pill", onclick: () => { input.value = i; } }, i))),
       h("button", { class: "btn primary wide", onclick: () => {
-        commit(() => patchDay({ intention: input.value.trim(), closedAt: now().toISOString() }));
-        praise("closeDay"); go("today");
+        const got = commit(() => {
+          patchDay({ intention: input.value.trim(), closedAt: now().toISOString() });
+          if (state.log[`c:${key}`]) return null;
+          const g = earn(key, "close", "Closed the day", "rhythm", G.XP.close, `c:${key}`);
+          find(`c:${key}`, 0.35);
+          return g;
+        });
+        reward("closeDay", got); go("today");
       } }, "Close the day"))
+  ];
+};
+
+// ---------- Den ----------
+
+VIEWS.den = () => {
+  const lv = G.levels(state);
+  const col = G.collection(state);
+  const next = G.nextUnlock(lv.total);
+  const current = document.documentElement.dataset.theme || "den";
+  return [
+    h("section", { class: "card den-head" },
+      h("p", { class: "eyebrow" }, "The den"),
+      h("h1", null, `Total level ${lv.total}`),
+      h("p", { class: "muted" }, `${lv.xp.toLocaleString()} XP earned. ${next ? `${next.need - lv.total} more levels to unlock ${next.name}.` : "Every theme unlocked."} XP never goes down. Missed days cost nothing.`)),
+    section("Skills",
+      h("div", { class: "skills" }, G.SKILLS.map(s => {
+        const x = lv.skills[s.id];
+        const bar = h("span", { class: "bar" }, h("span", { class: "fill" }));
+        bar.firstChild.style.width = `${Math.round(x.pct * 100)}%`;
+        return h("button", { class: "skill", onclick: () => toast(`${s.icon} ${s.name}: ${s.about} ${x.to - x.xp} XP to level ${x.level + 1}.`) },
+          h("span", { class: "skill-icon" }, s.icon),
+          h("span", { class: "skill-name" }, s.name),
+          h("span", { class: "skill-lv" }, x.level),
+          bar);
+      }))),
+    section(`Finds · ${col.found} of ${col.total}`,
+      h("p", { class: "muted small" }, "Every finished order drops one. Big ones and the end of each week drop rare or better. Legendaries are… legendary."),
+      h("div", { class: "finds" }, G.LOOT.map(it => {
+        const n = col.counts[it.id] || 0;
+        return n
+          ? h("button", { class: `find ${it.rarity}`, onclick: () => toast(`${it.icon} ${it.name}: ${P.fill(it.flavor, state.profile)}`), "aria-label": it.name },
+              h("span", { class: "find-icon" }, it.icon), n > 1 ? h("span", { class: "find-n" }, `×${n}`) : null)
+          : h("span", { class: `find locked ${it.rarity}`, title: `${it.rarity} · not found yet` }, h("span", { class: "find-icon" }, "?"));
+      }))),
+    section("Themes",
+      h("div", { class: "themes" }, G.THEMES.map(t => {
+        const open = lv.total >= t.need;
+        return h("button", { class: `theme-tile t-${t.id}${current === t.id ? " on" : ""}`, disabled: !open,
+          onclick: () => { commit(() => setProfile({ theme: t.id })); toast(`${t.name} theme on.`); } },
+          h("span", { class: "swatch" }),
+          h("span", { class: "theme-name" }, t.name),
+          h("span", { class: "muted small" }, open ? t.blurb : `Total level ${t.need}`));
+      }))),
+    section("Sound and buzz",
+      h("label", { class: "switch" },
+        h("input", { type: "checkbox", checked: state.profile.sound !== false, onchange: e => { commit(() => setProfile({ sound: e.target.checked }), { rerender: false }); if (e.target.checked) play("uncommon"); } }),
+        h("span", null, "Chiptune stings on finds and level-ups")))
   ];
 };
 
@@ -885,6 +1223,40 @@ function wakeChart(times) {
   return svg;
 }
 
+// A plain-text week summary to paste to Claude for tuning. Leaves out the
+// safety plan, worry text and notes.
+function weekReport() {
+  const key = S.dayKey();
+  const keys = Array.from({ length: 7 }, (_, i) => S.addDays(key, i - 6));
+  const days = keys.map(k => state.days[k]).filter(Boolean);
+  const log = Object.values(state.log).filter(l => !l.del && keys.includes(l.key));
+  const res = Object.values(state.resolved).filter(r => r && keys.includes(r.key) && r.how !== "open");
+  const count = how => res.filter(r => r.how === how).length;
+  const floorIds = ["meds", "food", "out", "water", "body", "ping", "anchor"];
+  const floorLine = floorIds.map(id => `${id} ${days.filter(d => d.f && d.f[id] && d.f[id].v).length}/${days.length}`).join(", ");
+  const avg = f => { const v = days.map(d => d[f]).filter(Boolean); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : "n/a"; };
+  const checks = S.checksSorted(state);
+  const last = checks[checks.length - 1], first = checks[0];
+  const lv = G.levels(state);
+  const rated = Object.entries(state.ratings || {}).filter(([, r]) => r && r.v);
+  const titleOf = k => (k.startsWith("d") ? P.cardFor(Number(k.slice(1)), state.profile).title : P.cardFor(1, state.profile, k.slice(2)).title);
+  const { day } = today();
+  return [
+    `Rut Breaker week report, ${fmtDay(keys[0])} to ${fmtDay(key)}`,
+    `Program: day ${day.pday}${day.pday <= P.PROGRAM_DAYS ? ` of ${P.PROGRAM_DAYS} (${P.phaseFor(day.pday).name})` : " (maintenance)"}. Opened the app ${days.length} of 7 days.`,
+    `Orders: ${count("done")} done, ${count("floor")} floor version, ${count("skip")} skipped.`,
+    `Floor: ${floorLine}.`,
+    `Heaviness (1 flattened to 5 good): avg ${avg("mood")}. Anxiety (1 calm to 5 buzzing): avg ${avg("anx")}.`,
+    `Wake-ups: ${days.map(d => d.wake).filter(Boolean).map(P.formatClock).join(", ") || "none logged"}${state.profile.anchor ? `. Anchor: ${P.formatClock(state.profile.anchor)}` : ""}.`,
+    last ? `Check-in: PHQ-9 ${last.phqScore}, GAD-7 ${last.gadScore}${first && first !== last ? ` (first on record: ${first.phqScore} and ${first.gadScore})` : ""}.` : "Check-in: none yet.",
+    `XP this week: ${log.reduce((a, l) => a + (l.xp || 0), 0)}. Total level ${lv.total} (${G.SKILLS.map(s => `${s.name} ${lv.skills[s.id].level}`).join(", ")}). Finds ${G.collection(state).found}/${G.LOOT.length}.`,
+    rated.length ? `Playtest ratings: ${rated.map(([k, r]) => `${r.v > 0 ? "👍" : "👎"} ${titleOf(k)}`).join("; ")}.` : "Playtest ratings: none yet.",
+    `Worries handled: ${log.filter(l => l.kind === "worry" && l.text !== "Parked a worry").length}, parked: ${log.filter(l => l.text === "Parked a worry").length}.`,
+    "",
+    "What I want changed:"
+  ].join("\n");
+}
+
 VIEWS.progress = () => {
   const t = S.totals(state);
   const key = S.dayKey();
@@ -899,6 +1271,9 @@ VIEWS.progress = () => {
       h("div", { class: "stat" }, h("span", { class: "num" }, t.done), h("span", { class: "lbl" }, "things done")),
       h("div", { class: "stat" }, h("span", { class: "num" }, t.days), h("span", { class: "lbl" }, "days you showed up")),
       h("div", { class: "stat" }, h("span", { class: "num" }, Math.min(S.nextPday(state) - 1, P.PROGRAM_DAYS)), h("span", { class: "lbl" }, `of ${P.PROGRAM_DAYS} days`))),
+    section("Tune it with Claude",
+      h("p", { class: "muted" }, "Copy your week and paste it to Claude (Sundays are good). It's numbers and your ratings only: no plan, no worry text."),
+      h("button", { class: "btn primary wide", onclick: () => copy(weekReport(), "Week report copied. Paste it to Claude.") }, "Copy my week for Claude")),
     section("Last two weeks",
       h("div", { class: "mood-row" }, last14.map(k => {
         const d = state.days[k];
@@ -933,19 +1308,25 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-function nudgeIcs(time) {
-  const [hh, mm] = time.split(":");
-  const start = S.addDays(S.dayKey(), 1).replace(/-/g, "") + `T${hh}${mm}00`;
+// Three daily calendar reminders: the first move, the order, closing the day.
+function nudgesIcs(times) {
   const dtstamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
   const url = `${location.origin}/rut/`;
-  return [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//dhole.dev//Rut Breaker//EN", "CALSCALE:GREGORIAN",
-    "BEGIN:VEVENT", `UID:rut-nudge-${S.newId()}@dhole.dev`, `DTSTAMP:${dtstamp}`, `DTSTART:${start}`,
-    "DURATION:PT10M", "RRULE:FREQ=DAILY", "SUMMARY:Rut Breaker: today's order",
-    `DESCRIPTION:Open ${url} and do today's order. The floor version counts.`, `URL:${url}`,
-    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Rut Breaker: today's order", "TRIGGER:PT0M", "END:VALARM",
-    "END:VEVENT", "END:VCALENDAR", ""
-  ].join("\r\n");
+  const tomorrow = S.addDays(S.dayKey(), 1).replace(/-/g, "");
+  const events = [
+    ["first", times.first, "Rut Breaker: first move", "Do the first move you picked last night. Then open Rut Breaker."],
+    ["order", times.order, "Rut Breaker: today's order", "Open Rut Breaker and do today's order. The floor version counts."],
+    ["close", times.close, "Rut Breaker: close the day", "Tick the floor, close the day, pick tomorrow's first move."]
+  ].filter(([, t]) => t);
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//dhole.dev//Rut Breaker//EN", "CALSCALE:GREGORIAN"];
+  for (const [id, t, summary, desc] of events) {
+    const [hh, mm] = t.split(":");
+    lines.push("BEGIN:VEVENT", `UID:rut-${id}-${S.newId()}@dhole.dev`, `DTSTAMP:${dtstamp}`, `DTSTART:${tomorrow}T${hh}${mm}00`,
+      "DURATION:PT10M", "RRULE:FREQ=DAILY", `SUMMARY:${summary}`, `DESCRIPTION:${desc} ${url}`, `URL:${url}`,
+      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${summary}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT");
+  }
+  lines.push("END:VCALENDAR", "");
+  return lines.join("\r\n");
 }
 
 VIEWS.settings = () => {
@@ -953,8 +1334,10 @@ VIEWS.settings = () => {
   const field = (label, k, attrs = {}) => h("label", { class: "field" }, label,
     h("input", { type: "text", value: Array.isArray(p[k]) ? p[k].join(", ") : (p[k] || ""), ...attrs,
       oninput: e => commit(() => setProfile({ [k]: k === "sparks" ? e.target.value.split(",").map(x => x.trim()).filter(Boolean) : e.target.value }), { rerender: false }) }));
-  const nudge = h("input", { type: "time", value: p.nudgeTime || "13:00", "aria-label": "Nudge time" });
-  let showCode = VIEWS.settings.showCode;
+  const tFirst = h("input", { type: "time", value: p.anchor || "10:00", "aria-label": "First move reminder" });
+  const tOrder = h("input", { type: "time", value: p.nudgeTime || "13:00", "aria-label": "Order reminder" });
+  const tClose = h("input", { type: "time", value: p.closeTime || "21:30", "aria-label": "Close the day reminder" });
+  const showCode = VIEWS.settings.showCode;
   return [
     back(),
     section("Your devices",
@@ -966,13 +1349,18 @@ VIEWS.settings = () => {
       showCode ? h("p", { class: "code" }, formatSecret(sync.secret)) : null,
       showCode ? h("p", { class: "muted small" }, "On another device: open dhole.dev/rut, choose 'I have a code', and type this.") : null,
       h("details", { class: "why" }, h("summary", null, "Add it to your home screen"),
-        h("p", null, h("strong", null, "iPhone: "), "open your link in Safari, tap Share, then Add to Home Screen."),
         h("p", null, h("strong", null, "Android: "), "open your link in Chrome, tap ⋮, then Add to Home screen or Install app."),
+        h("p", null, h("strong", null, "iPhone: "), "open your link in Safari, tap Share, then Add to Home Screen."),
         h("p", null, h("strong", null, "PC or laptop: "), "bookmark your link, or in Chrome or Edge use Install from the address bar."))),
-    section("Daily nudge",
-      h("p", { class: "muted" }, "Adds a daily calendar reminder that opens Rut Breaker. Your calendar app does the nagging."),
-      nudge,
-      h("button", { class: "btn wide", onclick: () => { commit(() => setProfile({ nudgeTime: nudge.value }), { rerender: false }); download("rut-breaker-nudge.ics", nudgeIcs(nudge.value || "13:00"), "text/calendar"); } }, "Download calendar reminder")),
+    section("Daily nudges",
+      h("p", { class: "muted" }, "Three repeating reminders in your phone's calendar, so the app comes to you. Your calendar does the nagging."),
+      h("label", { class: "field" }, "First move", tFirst),
+      h("label", { class: "field" }, "Today's order", tOrder),
+      h("label", { class: "field" }, "Close the day", tClose),
+      h("button", { class: "btn primary wide", onclick: () => {
+        commit(() => setProfile({ nudgeTime: tOrder.value, closeTime: tClose.value }), { rerender: false });
+        download("rut-breaker-nudges.ics", nudgesIcs({ first: tFirst.value, order: tOrder.value, close: tClose.value }), "text/calendar");
+      } }, "Add the nudges to my calendar")),
     section("About you",
       field("What should I call you?", "name"),
       field("Your dog's name (blank if none)", "dog"),
@@ -985,7 +1373,7 @@ VIEWS.settings = () => {
     section("Program",
       h("div", { class: "actions" },
         h("button", { class: "btn", onclick: () => { commit(() => { state.meta = { ...state.meta, introSeen: false, u: stamp() }; }); } }, "How this works"),
-        h("button", { class: "btn", onclick: () => { if (confirm("Restart the 28 days from day 1? Your history, plan and check-ins stay.")) { commit(() => S.restartProgram(state)); go("today"); } } }, "Restart the 28 days"))),
+        h("button", { class: "btn", onclick: () => { if (confirm("Restart the 28 days from day 1? Your history, levels, finds, plan and check-ins stay.")) { commit(() => S.restartProgram(state)); go("today"); } } }, "Restart the 28 days"))),
     section("Sync and data",
       h("p", { id: "syncline", class: "muted" }, syncInfo.text || "…"),
       h("div", { class: "actions" },
@@ -995,7 +1383,7 @@ VIEWS.settings = () => {
         h("button", { class: "btn", onclick: () => { if (confirm("Sign this device out? Your program stays on your other devices and the server. You'll need your link or code to get back in.")) { device.forget(sync.keys.id); location.replace("/rut/"); } } }, "Sign this device out"),
         h("button", { class: "btn danger", onclick: async () => {
           if (!confirm("Delete your whole program, everywhere? This can't be undone.")) return;
-          if (!confirm("Really delete it all: check-ins, plan, history?")) return;
+          if (!confirm("Really delete it all: check-ins, plan, history, levels, finds?")) return;
           const ok = await deleteVault(sync.keys);
           if (!ok) { toast("Couldn't reach the server. Nothing was deleted."); return; }
           device.forget(sync.keys.id);
@@ -1011,6 +1399,7 @@ VIEWS.intro = () => [
     h("p", { class: "eyebrow" }, "Rut Breaker"),
     h("h1", null, state.profile.name ? `Hey ${state.profile.name}. Here's how this works.` : "Here's how this works."),
     h("ol", { class: "rules" }, P.RULES.map(r => h("li", null, r))),
+    h("p", null, "Everything you do earns XP in one of seven skills. Every finished order drops a find for your den. Levels unlock themes. Nothing ever goes down."),
     h("p", { class: "muted" }, "Four weeks: Floor, Rhythm, Momentum, Own it. Then you keep what worked."),
     h("button", { class: "btn primary wide", onclick: () => { commit(() => { state.meta = { ...state.meta, introSeen: true, u: stamp() }; }); go("today"); } }, "Show me today's order"))
 ];
@@ -1079,6 +1468,7 @@ async function start(secret, fresh = null) {
   } else {
     state = sync.state;
   }
+  if (!state) return;
   prepareToday();
   render();
 
@@ -1087,7 +1477,7 @@ async function start(secret, fresh = null) {
     if (S.dayKey() !== lastKey) { lastKey = S.dayKey(); prepareToday(); render(); }
   };
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") { refresh(); sync.pull().then(() => { state = sync.state; }); }
+    if (document.visibilityState === "visible") { refresh(); sync.pull().then(() => { if (sync.state) state = sync.state; }); }
     else sync.flush();
   });
   window.addEventListener("online", () => sync.push());

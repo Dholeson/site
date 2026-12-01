@@ -185,8 +185,13 @@ ciphertext plus the write key's hash and uses `rev` for optimistic
 concurrency (409 returns the current copy; the browser merges per record by
 timestamp, `rut/state.js`). The manifest has **no `start_url` on purpose**:
 an iPhone home-screen install then keeps the page URL, secret included.
-`test/rut.test.js` covers the API, the crypto, a two-device conflict and the
-program logic.
+The game layer (`rut/game.js`: skills, XP, finds, themes) is derived from the
+log, where each entry carries `sk` and `xp`, so it merges for free and an undo
+takes its XP back. Finds are rolled once per source id (a miss is recorded
+too), so undo-and-redo can't re-roll. A person's own orders live in
+`profile.custom` inside their vault, never in `program.js`.
+`test/rut.test.js` covers the API, the crypto, a two-device conflict, the
+program logic and the game layer.
 
 **`_headers` doesn't apply to Function responses.** Each Function sets its own
 `Cache-Control` (`/api/store/listings` 30 s, photos immutable, everything else

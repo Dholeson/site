@@ -20,6 +20,13 @@ const POOLS = {
     "Another brick out of the wall.",
     "You showed up for yourself today. Good boy."
   ],
+  bigOne: [
+    "That was a big one. Genuinely proud of you.",
+    "Boss down. That's the hard kind, and you did it anyway.",
+    "That's the kind of thing that changes the next month. Very good boy.",
+    "The hardest order on the board, handled. Take a second and let that land.",
+    "You did the thing most people put off for months. Good boy."
+  ],
   floorVersion: [
     "Floor version counts. Showing up counts.",
     "The small version is still the real version. Logged.",
