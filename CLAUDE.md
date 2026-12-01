@@ -48,6 +48,9 @@ There is no build step. Cloudflare Pages is connected to this repo: merging to
 | `projects/league-ify/` | league-ify SPA — **built output, vendored** (see below) |
 | `functions/api/league-ify/[[path]].js` | league-ify API (accounts + data), one bundled Pages Function — **vendored** |
 | `migrations/0001_league_ify.sql` | league-ify's D1 tables (`documents`, `matches`, `lu_users`, `lu_sessions`) — **vendored** |
+| `rut/` | Rut Breaker: a day-by-day program app (PWA). Deliberately not on the Projects page; `noindex` |
+| `functions/api/rut/[[path]].js` | Rut Breaker's sync vault: stores ciphertext only (see below) |
+| `migrations/1002_rut_vault.sql` | `rut_vault`: id, write-key hash, rev, ciphertext. **Not vendored** |
 
 **league-ify is vendored, not written here.** Its source is the
 `Dholeson/league-ify` repo. (Its migration's header still says its four tables
@@ -169,6 +172,21 @@ the folder; `1001_store.sql` and later site migrations can't collide with
 it. Apply with `npx wrangler d1 migrations apply dhole-workshop --local` (or
 `--remote`), never `d1 execute`. D1 refuses LIKE/GLOB patterns over 50 bytes,
 at the first INSERT rather than at CREATE; the D1 stand-in enforces that.
+
+**Rut Breaker (`/rut/`) is personal, but nothing personal is in this repo.**
+This repo is public. The program content in `rut/program.js` is generic, with
+`{dog}`/`{name}`/`{meds}` placeholders; a person's own details (names, meds,
+check-in answers, safety plan, notes) exist only inside their encrypted vault.
+Never commit personal content, seed data or a vault secret here, and keep
+commit messages and PR text generic. The browser derives a vault id, a write
+key and an AES-GCM key from one secret that lives in the URL fragment
+(`/rut/#k=…`, never sent to a server) and in localStorage; the Function stores
+ciphertext plus the write key's hash and uses `rev` for optimistic
+concurrency (409 returns the current copy; the browser merges per record by
+timestamp, `rut/state.js`). The manifest has **no `start_url` on purpose**:
+an iPhone home-screen install then keeps the page URL, secret included.
+`test/rut.test.js` covers the API, the crypto, a two-device conflict and the
+program logic.
 
 **`_headers` doesn't apply to Function responses.** Each Function sets its own
 `Cache-Control` (`/api/store/listings` 30 s, photos immutable, everything else
