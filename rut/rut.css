@@ -369,6 +369,49 @@ ul.plain li, ol.plain li, ol.rules li { margin: .35rem 0; }
 .qbar { height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 0 0 8px; }
 .qbar .fill { display: block; height: 100%; background: var(--accent); }
 
+/* Agenda and focus timer */
+.mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+.pomo-bar {
+  all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 16%, var(--card)); border: 1px solid var(--accent);
+}
+.pomo-bar.break, .pomo-bar.ready { background: color-mix(in srgb, var(--ok) 14%, var(--card)); border-color: var(--ok); }
+.pomo-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex: none; animation: pulse 1.6s ease-in-out infinite; }
+.pomo-bar.break .pomo-dot, .pomo-bar.ready .pomo-dot { background: var(--ok); }
+.pomo-title { flex: 1; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .pomo-dot { animation: none; } }
+
+ul.agenda { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+ul.agenda.mini li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+ul.agenda.mini li:last-child { border-bottom: 0; }
+.ag-title { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ag-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; background: var(--card-2); border: 1px solid var(--line); }
+.ag-item.done { opacity: .6; }
+.ag-item.done .ag-title { text-decoration: line-through; }
+.ag-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.box-btn { all: unset; cursor: pointer; display: grid; place-items: center; min-width: 40px; min-height: 40px; }
+.ag-item.done .box { background: var(--ok); border-color: var(--ok); }
+.play {
+  flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink); font-size: 1rem; font-weight: 800;
+}
+.mini-btn { flex: none; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+select.est { font: inherit; font-size: .82rem; color: var(--text); background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 2px 6px; }
+.add-row { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+.add-row input { flex: 1; min-width: 0; }
+.add-row select.est { min-height: var(--tap); font-size: .95rem; }
+.add-row .btn { flex: none; }
+.field.inline { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+input.short { width: 6em; }
+.warn { color: var(--help); }
+.focus { text-align: center; }
+.focus-title { font-size: 1.4rem; overflow-wrap: anywhere; }
+.focus-clock { font-size: 4.2rem; font-weight: 800; line-height: 1; margin: 18px 0 12px; color: var(--accent); }
+.focus.break .focus-clock { color: var(--ok); }
+.bar.big { height: 10px; margin-bottom: 12px; }
+.focus .actions { justify-content: center; }
+
 ul.quests { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .quest { background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .quest-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

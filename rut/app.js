@@ -8,6 +8,7 @@
 
 import * as P from "./program.js";
 import * as G from "./game.js";
+import * as A from "./agenda.js";
 import { pick } from "./praise.js";
 import { play, buzz } from "./sound.js";
 import * as S from "./state.js";
@@ -293,7 +294,9 @@ function stopTimer() {
   try { localStorage.removeItem("rut.timer"); } catch { /* fine */ }
 }
 
-setInterval(() => {
+const clock = ms => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+
+function tickOrderTimer() {
   if (!timer) return;
   const left = timer.end - Date.now();
   const el = document.getElementById("timer-left");
@@ -302,11 +305,123 @@ setInterval(() => {
     if (soundOn()) play("timer");
     buzz([200, 100, 200, 100, 300]);
     toast("Time! Did it happen? Tap Done, or the floor version if that's what you got.");
+    notify("Time's up on today's order", "Did it happen? Tap Done, or the floor version.");
     if (state && !typing()) render();
     return;
   }
-  if (el) el.textContent = `${Math.floor(left / 60_000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")} left`;
-}, 1000);
+  if (el) el.textContent = `${clock(left)} left`;
+}
+
+// ---------- the pomodoro ----------
+//
+// One timer at a time, kept in localStorage so it survives a reload or a
+// closed tab: { itemId, key, phase: "focus" | "break" | "ready", mins, end,
+// left (when paused), paused }. Phases end by timestamp, so a phone that
+// slept through the end catches up the moment it wakes.
+
+let pomo = null;
+try { pomo = JSON.parse(localStorage.getItem("rut.pomo") || "null"); } catch { pomo = null; }
+
+function savePomo() {
+  try { pomo ? localStorage.setItem("rut.pomo", JSON.stringify(pomo)) : localStorage.removeItem("rut.pomo"); } catch { /* fine */ }
+}
+
+// Asks once, the first time a timer starts. Only used while the app is in
+// the background.
+function askNotify() {
+  try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch { /* not supported */ }
+}
+
+function notify(title, body) {
+  try {
+    if (!document.hidden || !("Notification" in window) || Notification.permission !== "granted" || !navigator.serviceWorker) return;
+    navigator.serviceWorker.ready.then(r => r.showNotification(title, {
+      body, tag: "rut-timer", renotify: true, icon: "/rut/icon-192.png", badge: "/rut/icon-192.png", vibrate: [200, 100, 200]
+    })).catch(() => {});
+  } catch { /* not supported */ }
+}
+
+const agendaSkill = key => ((state.days[key] || {}).dayType === "off" ? "joy" : "craft");
+
+function blocksToday(key) {
+  return Object.values(state.log).filter(l => !l.del && l.kind === "focus" && l.key === key).length;
+}
+
+function startBlock(itemId) {
+  const it = state.agenda[itemId];
+  if (!it) return;
+  const mins = A.nextBlockMins(it);
+  pomo = { itemId, key: it.key, phase: "focus", mins, end: Date.now() + mins * 60_000, paused: false };
+  savePomo();
+  askNotify();
+  if (soundOn()) play("tick");
+  go("focus");
+}
+
+function pausePomo() {
+  if (!pomo || pomo.paused) return;
+  pomo = { ...pomo, paused: true, left: Math.max(0, pomo.end - Date.now()) };
+  savePomo(); render();
+}
+
+function resumePomo() {
+  if (!pomo || !pomo.paused) return;
+  pomo = { ...pomo, paused: false, end: Date.now() + pomo.left };
+  savePomo(); render();
+}
+
+function addFive() {
+  if (!pomo) return;
+  if (pomo.paused) pomo = { ...pomo, left: pomo.left + 5 * 60_000, mins: pomo.mins + 5 };
+  else pomo = { ...pomo, end: pomo.end + 5 * 60_000, mins: pomo.mins + 5 };
+  savePomo(); render();
+}
+
+function stopPomo() {
+  pomo = null;
+  savePomo();
+}
+
+// A focus block finished: XP for it, time on the item, then a break.
+function endFocus() {
+  const it = state.agenda[pomo.itemId];
+  const key = pomo.key;
+  const got = commit(() => {
+    if (it) state.agenda[pomo.itemId] = { ...it, spent: (it.spent || 0) + pomo.mins, u: stamp() };
+    return earn(key, "focus", `Focus block: ${it ? it.title : "task"}`, agendaSkill(key), A.XP_BLOCK);
+  }, { rerender: false });
+  const mins = A.breakMins(blocksToday(key));
+  pomo = { ...pomo, phase: "break", mins, end: Date.now() + mins * 60_000, paused: false };
+  savePomo();
+  if (soundOn()) play("timer");
+  buzz([200, 100, 200, 100, 300]);
+  reward("generic", got);
+  notify("Focus block done", `Take ${mins}. Then back to: ${it ? it.title : "your task"}.`);
+  if (!typing()) render();
+}
+
+function endBreak() {
+  pomo = { ...pomo, phase: "ready", paused: false };
+  savePomo();
+  if (soundOn()) play("uncommon");
+  buzz([120, 80, 120]);
+  toast("Break's over. Back to it, or pick the next thing.");
+  notify("Break's over", "Back to it, or pick the next thing.");
+  if (!typing()) render();
+}
+
+function tickPomo() {
+  if (!pomo || pomo.paused || pomo.phase === "ready" || !state) return;
+  const left = pomo.end - Date.now();
+  if (left <= 0) return pomo.phase === "focus" ? endFocus() : endBreak();
+  const text = clock(left);
+  document.querySelectorAll(".pomo-left").forEach(el => { el.textContent = text; });
+  const bar = document.getElementById("pomo-fill");
+  if (bar) bar.style.width = `${Math.round((1 - left / (pomo.mins * 60_000)) * 100)}%`;
+}
+
+setInterval(() => { tickOrderTimer(); tickPomo(); }, 1000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") tickPomo(); });
 
 // ---------- shell ----------
 
@@ -365,7 +480,7 @@ function render() {
   if (!state.meta.introSeen) view = "intro";
   const fn = VIEWS[view] || VIEWS.today;
   const chrome = view !== "intro";
-  $app.replaceChildren(...(chrome ? [header(), h("div", { class: "view" }, fn()), tabbar()] : [h("div", { class: "view" }, fn())]));
+  $app.replaceChildren(...(chrome ? [header(), h("div", { class: "view" }, pomoBar(), fn()), tabbar()] : [h("div", { class: "view" }, fn())]));
 }
 
 document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender && !typing()) render(); }, 0));
@@ -647,6 +762,65 @@ function sideCard(key, day) {
     h("button", { class: "link", onclick: () => { sideCard.reroll = (sideCard.reroll || 0) + 1; render(); } }, "Show me different ones"));
 }
 
+// A slim bar while a pomodoro runs, on every main screen. Tap to open it.
+function pomoBar() {
+  if (!pomo || view === "focus") return null;
+  const it = state.agenda[pomo.itemId];
+  const label = pomo.phase === "focus" ? "Focus" : pomo.phase === "break" ? "Break" : "Break's over";
+  const left = pomo.paused ? clock(pomo.left) : pomo.phase === "ready" ? "" : clock(Math.max(0, pomo.end - Date.now()));
+  return h("button", { class: `pomo-bar ${pomo.phase}`, onclick: () => go("focus") },
+    h("span", { class: "pomo-dot" }),
+    h("strong", null, `${label}${pomo.paused ? " (paused)" : ""}`),
+    h("span", { class: "pomo-title" }, it ? it.title : ""),
+    left ? h("span", { class: "pomo-left mono" }, left) : h("span", null, "Tap"));
+}
+
+function addAgendaItems(key, list) {
+  const existing = A.itemsFor(state, key);
+  let ord = existing.length ? Math.max(...existing.map(i => i.ord || 0)) + 1 : 0;
+  for (const it of list) {
+    state.agenda[S.newId("a:")] = { u: stamp(), key, title: it.title, mins: it.mins, spent: 0, done: false, ord: ord++ };
+  }
+}
+
+function setAgendaDone(key, id, done) {
+  const it = state.agenda[id];
+  state.agenda[id] = { ...it, done, doneAt: done ? now().toISOString() : null, u: stamp() };
+  const logId = `ag:${key}:${id}`;
+  if (!done) {
+    if (state.log[logId]) state.log[logId] = { ...state.log[logId], del: true, u: stamp() };
+    return null;
+  }
+  const got = earn(key, "agenda", `Agenda: ${it.title}`, agendaSkill(key), A.XP_ITEM, logId);
+  const findsToday = Object.entries(state.loot).filter(([lid, l]) => lid.startsWith(`d:ag:${key}:`) && l.item).length;
+  if (findsToday < A.FINDS_PER_DAY) find(`ag:${key}:${id}`, 0.2);
+  return got;
+}
+
+function agendaCard(key, day) {
+  const items = A.itemsFor(state, key);
+  if (!items.length) {
+    return section("Today's agenda",
+      h("p", { class: "muted" }, day.dayType === "off"
+        ? "Day off? Plan what you want out of it, rest included."
+        : "Brain-dump what's on your plate, sort it with Claude, then work through it with a focus timer."),
+      h("button", { class: "btn primary wide", onclick: () => go("agenda") }, "Figure out today's agenda"));
+  }
+  const left = items.filter(i => !i.done);
+  const minsLeft = left.reduce((a, i) => a + Math.max(0, i.mins - (i.spent || 0)), 0);
+  return section(`Today's agenda · ${items.length - left.length}/${items.length}`,
+    left.length
+      ? h("ul", { class: "agenda mini" }, left.slice(0, 3).map(i => h("li", null,
+          h("span", { class: "ag-title" }, i.title),
+          h("span", { class: "chip" }, A.fmtMins(i.mins)),
+          h("button", { class: "play", "aria-label": `Start a focus block on ${i.title}`, onclick: () => startBlock(i.id) }, "▶"))))
+      : h("p", null, "All done. That's the whole list. Good boy."),
+    left.length ? h("p", { class: "muted small" }, `About ${A.fmtMins(minsLeft)} left${left.length > 3 ? ` · ${left.length - 3} more` : ""}.`) : null,
+    h("div", { class: "actions" },
+      left.length && !pomo ? h("button", { class: "btn primary", onclick: () => startBlock(left[0].id) }, `▶ Start: ${left[0].title.slice(0, 24)}${left[0].title.length > 24 ? "…" : ""}`) : null,
+      h("button", { class: "btn", onclick: () => go("agenda") }, "Open agenda")));
+}
+
 function denStrip() {
   const lv = G.levels(state);
   const next = G.nextUnlock(lv.total);
@@ -729,6 +903,7 @@ VIEWS.today = () => {
 
   out.push(orderCard(key, day, day.pday, { last: !day.ahead }));
   if (day.ahead && day.ahead !== day.pday) out.push(orderCard(key, day, day.ahead, { last: true }));
+  out.push(agendaCard(key, day));
   out.push(denStrip());
 
   if (day.pday === P.PROGRAM_DAYS && S.resolution(state, P.PROGRAM_DAYS) && !state.program.chose) {
@@ -1171,6 +1346,144 @@ VIEWS.close = () => {
   ];
 };
 
+// ---------- Agenda and focus ----------
+
+const ESTIMATES = [10, 15, 25, 30, 45, 60, 90, 120];
+
+VIEWS.agenda = () => {
+  const { key, day } = today();
+  const items = A.itemsFor(state, key);
+  const dayType = day.dayType || "work";
+  const open = items.filter(i => !i.done);
+  const planned = open.reduce((a, i) => a + Math.max(0, i.mins - (i.spent || 0)), 0);
+  const have = parseFloat(day.hours) || 0;
+  const carry = A.carryable(state, key);
+
+  const patchItem = (id, patch) => commit(() => { state.agenda[id] = { ...state.agenda[id], ...patch, u: stamp() }; });
+  const estSelect = (value, onchange) => h("select", { class: "est", onchange, "aria-label": "Estimate" },
+    [...new Set([...ESTIMATES, value])].sort((a, b) => a - b).map(m => h("option", { value: m, selected: m === value ? "" : null }, A.fmtMins(m))));
+
+  const dump = h("textarea", { rows: 5, value: day.dump || "", placeholder: "Everything on your mind for today, one per line. Messy is fine.",
+    "aria-label": "Brain dump", oninput: e => commit(() => patchDay({ dump: e.target.value }), { rerender: false }) });
+  const pasted = h("textarea", { rows: 4, placeholder: "25m First task\n45m Second task", "aria-label": "Plan from Claude" });
+  const newTitle = h("input", { type: "text", placeholder: "Add a task", "aria-label": "New task" });
+  const newMins = estSelect(25, () => {});
+
+  const order = (() => { const c = cardOf(day.pday); return S.resolution(state, day.pday) ? null : c; })();
+  const claude = h("a", { class: "btn primary", href: "https://claude.ai/new", target: "_blank", rel: "noopener", onclick: e => {
+    if (!dump.value.trim()) { e.preventDefault(); toast("Dump something first, even three words."); return; }
+    const p = A.claudePrompt({ dump: dump.value, dayType, hours: day.hours, mood: day.mood, anx: day.anx, order });
+    e.currentTarget.href = A.claudeUrl(p);
+    copy(p, "Copied for Claude too. If it didn't fill in, paste it.");
+  } }, "Plan it with Claude");
+
+  const addFrom = (list, msg) => {
+    if (!list.length) { toast("Couldn't find any tasks in that."); return; }
+    commit(() => addAgendaItems(key, list));
+    toast(msg(list.length));
+  };
+
+  return [
+    back(),
+    section("Today's agenda",
+      h("div", { class: "pills" },
+        h("button", { class: `pill${dayType === "work" ? " on" : ""}`, onclick: () => commit(() => patchDay({ dayType: "work" })) }, "Work day"),
+        h("button", { class: `pill${dayType === "off" ? " on" : ""}`, onclick: () => commit(() => patchDay({ dayType: "off" })) }, "Day off")),
+      h("label", { class: "field inline" }, "Hours I really have today",
+        h("input", { type: "text", inputmode: "decimal", value: day.hours || "", placeholder: "e.g. 4", class: "short",
+          oninput: e => commit(() => patchDay({ hours: e.target.value }), { rerender: false }), onchange: () => render() })),
+      items.length ? h("p", { class: `muted small${have && planned > have * 60 ? " warn" : ""}` },
+        `${A.fmtMins(planned)} left on the list${have ? ` · you have about ${have}h` : ""}.`,
+        have && planned > have * 60 ? " That's more than you have: cut or move something, and future-you will thank you." : "") : null,
+      items.length ? h("ul", { class: "agenda" }, items.map((i, idx) => h("li", { class: `ag-item${i.done ? " done" : ""}` },
+        h("button", { class: "box-btn", "aria-pressed": i.done ? "true" : "false", "aria-label": i.done ? "Mark not done" : "Mark done", onclick: () => {
+          const got = commit(() => setAgendaDone(key, i.id, !i.done));
+          if (!i.done) reward("order", got);
+        } }, h("span", { class: "box" }, i.done ? icon("check") : null)),
+        h("span", { class: "ag-main" },
+          h("span", { class: "ag-title" }, i.title),
+          h("span", { class: "fl-tip" }, i.spent ? `${A.fmtMins(i.spent)} focused · ` : "", estSelect(i.mins, e => patchItem(i.id, { mins: Number(e.target.value) })))),
+        !i.done ? h("button", { class: "play", "aria-label": `Start a focus block on ${i.title}`, onclick: () => startBlock(i.id) }, "▶") : null,
+        idx > 0 ? h("button", { class: "mini-btn", "aria-label": "Move up", onclick: () => commit(() => {
+          const prev = items[idx - 1];
+          state.agenda[i.id] = { ...state.agenda[i.id], ord: prev.ord ?? idx - 1, u: stamp() };
+          state.agenda[prev.id] = { ...state.agenda[prev.id], ord: i.ord ?? idx, u: stamp() };
+        }) }, "↑") : null,
+        h("button", { class: "mini-btn", "aria-label": "Remove", onclick: () => patchItem(i.id, { del: true }) }, "✕"))))
+        : h("p", { class: "muted" }, "Nothing on the list yet. Dump it all below, then sort it with Claude or turn it into a list yourself."),
+      h("div", { class: "add-row" }, newTitle, newMins,
+        h("button", { class: "btn", onclick: () => {
+          const t = newTitle.value.trim();
+          if (!t) return;
+          commit(() => addAgendaItems(key, [{ title: t, mins: Number(newMins.value) || 25 }]));
+        } }, "Add")),
+      carry.items.length ? h("button", { class: "btn wide", onclick: () => commit(() => {
+        addAgendaItems(key, carry.items.map(c => ({ title: c.title, mins: Math.max(5, c.mins - (c.spent || 0)) })));
+        for (const c of carry.items) state.agenda[c.id] = { ...state.agenda[c.id], carried: true, u: stamp() };
+      }) }, `Bring over ${carry.items.length} unfinished from ${fmtDay(carry.from)}`) : null),
+    section("1. Brain dump",
+      h("p", { class: "muted small" }, "Get it all out of your head first. Sorting comes after."),
+      dump,
+      h("div", { class: "actions" },
+        claude,
+        h("button", { class: "btn", onclick: () => addFrom(A.parsePlan(dump.value), n => `${n} task${n === 1 ? "" : "s"} added. Set the times, then hit ▶.`) }, "Make it a list myself")),
+      h("p", { class: "muted small" }, "Claude opens with your dump, the kind of day, your hours and how you're doing, and hands back a short plan with times.")),
+    section("2. Got a plan back?",
+      h("p", { class: "muted small" }, "Paste Claude's final list here. Lines like '25m Answer emails' become tasks with times."),
+      pasted,
+      h("button", { class: "btn primary wide", onclick: () => { addFrom(A.parsePlan(pasted.value), n => `${n} task${n === 1 ? "" : "s"} on the agenda. Hit ▶ on the first one.`); pasted.value = ""; } }, "Use this plan"))
+  ];
+};
+
+VIEWS.focus = () => {
+  if (!pomo) {
+    return [back("Back to agenda", "agenda"), section("No timer running",
+      h("p", null, "Pick something on your agenda and hit ▶."),
+      h("button", { class: "btn primary wide", onclick: () => go("agenda") }, "Open agenda"))];
+  }
+  const it = state.agenda[pomo.itemId];
+  const rest = A.itemsFor(state, pomo.key).filter(i => !i.done && i.id !== pomo.itemId);
+  const left = pomo.paused ? pomo.left : Math.max(0, pomo.end - Date.now());
+  const label = pomo.phase === "focus" ? `Focus · ${pomo.mins} min` : pomo.phase === "break" ? `Break · ${pomo.mins} min` : "Break's over";
+  const fill = h("span", { class: "fill", id: "pomo-fill" });
+  fill.style.width = `${Math.round((1 - left / (pomo.mins * 60_000)) * 100)}%`;
+  const done = () => {
+    const key = pomo.key;
+    const got = commit(() => {
+      if (pomo.phase === "focus" && it) {
+        const spent = Math.round((pomo.mins * 60_000 - left) / 60_000);
+        state.agenda[pomo.itemId] = { ...state.agenda[pomo.itemId], spent: (it.spent || 0) + spent, u: stamp() };
+      }
+      return setAgendaDone(key, pomo.itemId, true);
+    });
+    stopPomo();
+    reward("order", got);
+    go(rest.length ? "agenda" : "today");
+  };
+  return [
+    back("Back to agenda", "agenda"),
+    h("section", { class: `card focus ${pomo.phase}` },
+      h("p", { class: "eyebrow" }, label),
+      h("h1", { class: "focus-title" }, it ? it.title : "Task"),
+      pomo.phase !== "ready"
+        ? [h("div", { class: "focus-clock pomo-left mono" }, clock(left)), h("div", { class: "bar big" }, fill)]
+        : h("p", { class: "big" }, "Ready when you are."),
+      h("p", { class: "muted" }, pomo.phase === "focus" ? "Just this one thing. Phone face down if you can."
+        : pomo.phase === "break" ? "Stand up, drink water, look out a window. Not the feed."
+        : `${it && it.spent ? `${A.fmtMins(it.spent)} in so far. ` : ""}Another block, or move on?`),
+      pomo.phase !== "ready"
+        ? h("div", { class: "actions" },
+            pomo.paused ? h("button", { class: "btn primary", onclick: resumePomo }, "Resume") : h("button", { class: "btn", onclick: pausePomo }, "Pause"),
+            h("button", { class: "btn", onclick: addFive }, "+5 min"),
+            pomo.phase === "break" ? h("button", { class: "btn", onclick: () => startBlock(pomo.itemId) }, "Skip the break") : null)
+        : h("div", { class: "actions" },
+            it && !it.done ? h("button", { class: "btn primary", onclick: () => startBlock(pomo.itemId) }, "▶ Back to it") : null,
+            rest[0] ? h("button", { class: "btn", onclick: () => startBlock(rest[0].id) }, `▶ Next: ${rest[0].title.slice(0, 22)}${rest[0].title.length > 22 ? "…" : ""}`) : null),
+      it && !it.done ? h("button", { class: "btn wide secondary", onclick: done }, `✓ Done with this task (+${A.XP_ITEM})`) : null,
+      h("button", { class: "link", onclick: () => { stopPomo(); go("agenda"); } }, "Stop the timer"))
+  ];
+};
+
 // ---------- Den ----------
 
 VIEWS.den = () => {
@@ -1302,6 +1615,13 @@ function weekReport() {
     `XP this week: ${log.reduce((a, l) => a + (l.xp || 0), 0)}. Total level ${lv.total} (${G.SKILLS.map(s => `${s.name} ${lv.skills[s.id].level}`).join(", ")}). Finds ${G.collection(state).found}/${G.LOOT.length}.`,
     rated.length ? `Playtest ratings: ${rated.map(([k, r]) => `${r.v > 0 ? "👍" : "👎"} ${titleOf(k)}`).join("; ")}.` : "Playtest ratings: none yet.",
     `Worries handled: ${log.filter(l => l.kind === "worry" && l.text !== "Parked a worry").length}, parked: ${log.filter(l => l.text === "Parked a worry").length}.`,
+    (() => {
+      const ag = Object.values(state.agenda || {}).filter(a => a && !a.del && keys.includes(a.key));
+      if (!ag.length) return "Agenda: not used this week.";
+      const est = ag.filter(a => a.done && a.spent).map(a => a.spent / a.mins);
+      return `Agenda: ${ag.filter(a => a.done).length} of ${ag.length} items done, ${log.filter(l => l.kind === "focus").length} focus blocks` +
+        (est.length ? `, actual time was ${Math.round((est.reduce((x, y) => x + y, 0) / est.length) * 100)}% of my estimates on average.` : ".");
+    })(),
     "",
     "What I want changed:"
   ].join("\n");
@@ -1536,9 +1856,19 @@ async function start(secret, fresh = null) {
 }
 
 function registerSW() {
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
-    navigator.serviceWorker.register("/rut/sw.js", { scope: "/rut/" }).catch(() => {});
-  }
+  if (!("serviceWorker" in navigator) || location.protocol !== "https:") return;
+  // When a new version takes over a page that was already running an older
+  // one, reload once so the page and its modules are all the same version.
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || reloaded || typing()) return;
+    reloaded = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register("/rut/sw.js", { scope: "/rut/", updateViaCache: "none" })
+    .then(reg => reg.update())
+    .catch(() => {});
 }
 
 export async function boot() {
