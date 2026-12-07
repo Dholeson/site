@@ -38,6 +38,7 @@ There is no build step. Cloudflare Pages is connected to this repo: merging to
 | `functions/api/bench/[[path]].js` | Bench API RefurbOS calls (Bearer `BENCH_TOKEN`): photos, listings, withdraw, sales |
 | `functions/api/store/[[path]].js` | Public: `/api/store/listings` (live units, products.js shape) and `/api/store/img/<sha256>.jpg` (R2) |
 | `functions/api/stripe/webhook.js` | Stripe webhook: completed → sales, expired → release holds |
+| `functions/u/[[path]].js` | RefurbOS label QR codes: `/u/RO-0042` → the listing, or the bench for a paired phone; `/u/pair`, `/u/unpair` |
 | `lib/checkout-core.js` | Order pricing, shared with the tests |
 | `lib/store-db.js` | Live bench stock in D1: validation, upsert, holds, sales |
 | `lib/http.js`, `lib/stripe-signature.js` | JSON errors, capped body reads, constant-time compare; Stripe signature check (Web Crypto) |
@@ -150,6 +151,17 @@ contract, so endpoint shapes, status codes and error fields are an interface:
 each Function's header comment lists its endpoints, and
 `test/bench-api.test.js`, `store-public`, `store-checkout` and
 `stripe-webhook` pin them. Change both sides together or not at all.
+
+**RefurbOS label QR codes go through `/u/`.** Labels printed with the store
+on encode `https://dhole.dev/u/RO-0042`: a buyer who scans one in a listing
+photo is sent to `/product?id=ro-0042`, and the owner's phone, paired once
+from RefurbOS (Labels → Pair this phone → `/u/pair?b=&e=&s=`, an
+HMAC-SHA256 keyed with `BENCH_TOKEN`, 10 minutes), carries a signed
+`rfb_bench` cookie (Path=/u, 400 days) that sends it to
+`<bench>/u/RO-0042` on the shop's Wi-Fi. A cookie made without the token,
+or with an old one, is ignored. `_routes.json` must keep `/u/*`: Pages
+runs Functions only for the paths listed there. `test/label-forward.test.js`
+pins it; RefurbOS's side is `src/domain/store.js` (`pairUrl`, `labelUrl`).
 
 **Stock does not decrement itself, for hand-made items.** A static product's
 stock is a number in `data/products.js`: two people buying the last one
