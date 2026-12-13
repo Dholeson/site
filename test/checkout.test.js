@@ -142,6 +142,20 @@ test("enables automatic tax only when asked", () => {
     siteUrl: "https://dhole.dev", currency: "usd", automaticTax: true, shipToCountries: ["US"]
   });
   assert.deepEqual(p.automatic_tax, { enabled: true });
+  // Prices are pre-tax: Stripe adds tax on top, and needs to be told so.
+  assert.equal(p.line_items[0].price_data.tax_behavior, "exclusive");
+  assert.equal(p.line_items[0].price_data.product_data.tax_code, "txcd_99999999");
+  assert.equal(p.shipping_options[0].shipping_rate_data.tax_behavior, "exclusive");
+  assert.equal(p.shipping_options[0].shipping_rate_data.tax_code, "txcd_92010001");
+});
+
+test("tax off: no tax behavior or tax codes are sent", () => {
+  const { priced } = priceOrder([{ id: smallItem.id, qty: 1 }]);
+  const p = buildSessionPayload(priced, {
+    siteUrl: "https://dhole.dev", currency: "usd", automaticTax: false, shipToCountries: ["US"]
+  });
+  assert.equal(p.line_items[0].price_data.tax_behavior, undefined);
+  assert.equal(p.shipping_options[0].shipping_rate_data.tax_code, undefined);
 });
 
 // ---------- bench units (live stock from D1) ----------

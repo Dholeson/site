@@ -20,9 +20,10 @@ SITE_URL = "https://dhole.dev"
 # Comma-separated ISO country codes you are willing to ship to.
 SHIP_TO_COUNTRIES = "US"
 
-# Leave "false" until Stripe Tax is configured (origin address plus tax
-# registrations). Turning it on before that makes Stripe reject every session.
-ENABLE_AUTOMATIC_TAX = "false"
+# Stripe Tax: on. It needs Stripe Tax configured in the Stripe dashboard
+# (origin address plus tax registrations): without that, Stripe rejects every
+# session. Set it back to "false" and redeploy to turn tax off.
+ENABLE_AUTOMATIC_TAX = "true"
 
 # The site's D1 database, shared by two owners. The schema this repo creates in
 # it is the migrations folder:

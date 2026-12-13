@@ -361,10 +361,15 @@ Stripe checkout page. The one gap: if a payment finishes in the last seconds
 of a hold just as someone else starts checking out, both can pay. The bench app
 flags that as "sold twice" so you can refund one.
 
-**Sales tax is off by default.** `ENABLE_AUTOMATIC_TAX` in `wrangler.toml` is
-`"false"`, because Stripe Tax rejects sessions until you have set an origin
-address and tax registrations. Configure Stripe Tax first, then flip it and
-redeploy. Whether you owe sales tax at all is a question for an accountant.
+**Sales tax is on: Stripe Tax works it out.** `ENABLE_AUTOMATIC_TAX` in
+`wrangler.toml` is `"true"`, so every session asks Stripe to add tax on top of
+the price and shipping (both sent as tax-exclusive, consoles as General -
+Tangible Goods, shipping as Shipping). Stripe rejects every session until Stripe
+Tax is set up: in the Stripe dashboard, Tax → set the origin address (where you
+ship from) and add a registration for each state you're registered to collect
+in. Stripe only charges tax where you have a registration. To turn tax off, set
+it to `"false"` and redeploy. Whether and where you owe sales tax is a question
+for an accountant.
 
 **No order system beyond Stripe.** Stripe emails the customer a receipt and
 emails you a notification; you fulfil from the Stripe dashboard. Reasonable at
