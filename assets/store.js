@@ -197,7 +197,7 @@ function paintProduct(main, p) {
           </label>`}
           <button class="button" id="add-btn" ${soldOut || already ? "disabled" : ""}>${soldOut ? "Sold out" : already ? "In your cart" : "Add to cart"}</button>
         </div>
-        <p class="quiet">Ships within two business days, tracked. <a href="returns">30-day returns and a 90-day warranty</a>.</p>
+        <p class="quiet">Ships within two business days, tracked. <a href="returns">14-day returns and a 90-day warranty</a>.</p>
       </div>
     </div>`;
 
