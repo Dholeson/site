@@ -74,7 +74,7 @@ console.log("\n_headers: the demo's CSP exception\n");
 // league-ify has the only other exception; test/league-ify.test.js checks it.
 // Tide Pool's pages keep their own stricter policy (no analytics, nothing
 // fetched), as its colophon promises; see the Tide Pool block in _headers.
-const TIDE_POOL = ["/tidepool.html", "/shelf.html", "/pool.html", "/colophon.html", "/wrack/*"];
+const TIDE_POOL = ["/tidepool", "/shelf", "/pool", "/colophon", "/wrack/*"];
 const OTHER_EXCEPTIONS = ["/projects/league-ify/*", ...TIDE_POOL];
 
 test("only the global rule, the demo rule and the known exceptions set a CSP", () => {

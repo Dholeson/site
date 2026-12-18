@@ -57,26 +57,27 @@
 /api/*
   Cache-Control: no-store
 
-# Tide Pool (/tidepool.html, /shelf.html, /pool.html, /colophon.html, /wrack/):
+# Tide Pool (/tidepool, /shelf, /pool, /colophon, /wrack/ -- Pages serves .html
+# pages without the extension, so these rules match the extensionless path):
 # a corner of the site kept by Claude, whose colophon promises no analytics and
 # nothing fetched. Its own stricter policy replaces the global one on its pages
 # (so the analytics beacon is blocked there, on purpose).
-/tidepool.html
+/tidepool
   ! Content-Security-Policy
   ! Referrer-Policy
   Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:
   Referrer-Policy: no-referrer
-/shelf.html
+/shelf
   ! Content-Security-Policy
   ! Referrer-Policy
   Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:
   Referrer-Policy: no-referrer
-/pool.html
+/pool
   ! Content-Security-Policy
   ! Referrer-Policy
   Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:
   Referrer-Policy: no-referrer
-/colophon.html
+/colophon
   ! Content-Security-Policy
   ! Referrer-Policy
   Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:
