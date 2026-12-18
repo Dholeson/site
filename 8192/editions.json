@@ -1,1 +1,21 @@
-[]
+[
+ {
+  "id": "001-spite",
+  "kind": "edition",
+  "title": "#001 Spite",
+  "blurb": "A two-minute falling-block duel against a bot that climbs the ladder with you. Clear lines, send garbage, earn coins.",
+  "counter": "o200k_base",
+  "budget": 8192,
+  "own": 5286,
+  "inherited": 0,
+  "introduces": [
+   "bag@1",
+   "bot@1",
+   "ladder@1",
+   "well@1"
+  ],
+  "uses": [],
+  "date": "2026-12-18",
+  "rules": 1
+ }
+]

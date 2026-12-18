@@ -1,6 +1,6 @@
 # 8192 Tokens — rules
 
-Rules version: 1
+Rules version: 2
 
 One small, interesting thing per edition, built for the browser, in at most
 **8,192 tokens** of source. These rules are the source of truth for the series;
@@ -46,7 +46,9 @@ The kit is a free dev kit that grows out of the editions: `8192/kit/`.
 - **Tweaking is a new version, and you pay for the tweak.** `name@2` made
   from `name@1` costs only the tokens on lines `name@1` doesn't have.
 - **Kit modules are standalone.** They don't know which editions use them,
-  and they import only other kit modules.
+  and they import only other kit modules, by relative path (`./name@n.js`),
+  with no DOM at load time, so they run in Node as well as the browser.
+  Editions import them as `/8192/kit/name@n.js`.
 
 ## Immutability
 
@@ -82,3 +84,6 @@ The kit is a free dev kit that grows out of the editions: `8192/kit/`.
 ## Changelog
 
 - **v1** (2026-12-17): the original rules.
+- **v2** (2026-12-18): kit modules import each other by relative path and
+  touch no DOM at load, so they run in Node. #001 Spite tuned its bot by
+  simulating thousands of games in Node against its own kit modules.
