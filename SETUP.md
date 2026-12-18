@@ -109,56 +109,71 @@ keys** (it starts with `sk_test_`).
 
 ---
 
-## Step 4 — Give the site the key
+## Step 4 — Give the preview builds the test key
 
-```bash
-npx wrangler pages secret put STRIPE_SECRET_KEY
-```
+**Test on a preview, never on production.** The live store sells real bench
+units, and Stripe's test card number is public: with a test key on
+production, anyone can "buy" a real console with it. Preview builds have their
+own set of secrets, so the test key can live there alone.
 
-Paste the `sk_test_…` key. It is stored encrypted and injected into the
-function at runtime; it never reaches a browser and never lands in git.
+In the Cloudflare dashboard: **Workers & Pages → dhole-dev → Settings →
+Variables and Secrets**, switch to the **Preview** environment, and add
+`STRIPE_SECRET_KEY` as type **Secret** with the `sk_test_…` key. It is stored
+encrypted and injected into the function at runtime; it never reaches a
+browser and never lands in git.
 
-Redeploy so the function picks it up:
+A secret reaches a build on its next deployment, so push any branch after
+saving it. That branch's preview is at
+`https://<branch>.dhole-dev.pages.dev/store/` (the bot comment on its pull
+request has the exact address).
 
-```bash
-npx wrangler pages deploy .
-```
+Don't add a test-mode webhook for previews, and delete any test-mode endpoint
+that already points at this site. Previews share the live D1 database, so a
+test payment reported by a webhook would mark a real unit sold, and a sale is
+final.
 
 ---
 
 ## Step 5 — Test with a fake card
 
-Card `4242 4242 4242 4242`, any future expiry, any CVC, any postcode. Run one
-full order and check:
+On the preview's store, put a unit in the cart and check out with card
+`4242 4242 4242 4242`, any future expiry, any CVC, any postcode. Check:
 
 - the totals on the Stripe page match the cart
 - shipping is $18.00 with a console in the order, $6.00 for accessories only
-- you land on `store.dhole.dev/order-complete` and the cart is now empty
-- the payment shows up in your Stripe dashboard
+- after paying you land on `store.dhole.dev/order-complete` (Stripe always
+  returns to the live store's address; the preview's own cart stays as it was)
+- the payment shows up in your Stripe dashboard, in test mode
 
 Also press Back on the Stripe page once and confirm you land on
-`store.dhole.dev/checkout-cancelled` **with the cart still intact**.
+`store.dhole.dev/checkout-cancelled`.
 
-Once the bench is connected ("Live bench stock" below), run one more order
-with a bench unit in it. After paying, the unit disappears from the store and
-the bench app's next sync records the sale. A checkout abandoned on Stripe's
-page holds its unit until Stripe expires the session, about half an hour, and
-then the unit is back on sale.
+Checkout put the unit on hold in the live database, so it drops off the live
+store for now. With no webhook the sale isn't recorded, and the hold lapses on
+its own when Stripe expires the session, about half an hour later. The unit is
+then back on sale. The webhook's own logic is covered by
+`npm test`.
 
 ---
 
 ## Step 6 — Go live
 
-1. Complete Stripe account activation, then leave test mode.
-2. Copy the live key (`sk_live_…`).
-3. Replace the secret and redeploy:
-   ```bash
-   npx wrangler pages secret put STRIPE_SECRET_KEY
-   npx wrangler pages deploy .
-   ```
+Stripe reviews the site before it pays out. It looks for the business name,
+what is sold, a way to reach you that isn't a form (an email address), and a
+refund and returns policy. Have those on the store first.
 
-Buy something cheap on your own card and refund yourself. It is the only way to
-know the live path works.
+1. Complete Stripe account activation, then leave test mode.
+2. Add the live webhook ("Live bench stock", step 4 below).
+3. Copy the live key (`sk_live_…`) and add it as `STRIPE_SECRET_KEY` in the
+   **Production** environment (same dashboard page as step 4, or
+   `npx wrangler pages secret put STRIPE_SECRET_KEY`, which sets the
+   production one).
+4. Redeploy: merge to `main`, or retry the latest production deployment in
+   the dashboard.
+
+The first real sale is the end-to-end check: the unit disappears from the
+store and the bench app's next sync records it. You can delete the test key
+from the Preview environment once you're done with it.
 
 ---
 
@@ -175,7 +190,7 @@ R2 bucket, both on your Cloudflare account.
 webhook (step 4) is left, once Stripe is connected. The bucket must exist
 before any deploy: `wrangler.toml` binds it, and a build without it fails.
 
-**Stripe still isn't connected** (steps 3–6 above). Until it is, bench units
+**Stripe still isn't connected** (steps 3–6 above, testing on a preview). Until it is, bench units
 show on the store like everything else, but pressing Checkout says
 "Checkout is not configured." Nothing is held or charged.
 
@@ -230,9 +245,9 @@ The store refuses everything from the bench until `BENCH_TOKEN` is set, and a
 token under 32 characters counts as not set. Keep the token out of git, chat
 and email.
 
-### 4. Tell the store when Stripe payments finish (after Stripe step 3)
+### 4. Tell the store when Stripe payments finish (when going live)
 
-This needs the Stripe account. In the Stripe dashboard open
+This needs the Stripe account, in **live mode**. In the Stripe dashboard open
 **Developers → Webhooks** and add an endpoint (Stripe may call it an *event
 destination*):
 
@@ -240,15 +255,18 @@ destination*):
 - Events: `checkout.session.completed` and `checkout.session.expired`
   (nothing else is needed)
 
-Stripe then shows a **signing secret** starting `whsec_`. Store it:
+Stripe then shows a **signing secret** starting `whsec_`. Store it as a
+production secret:
 
 ```bash
 npx wrangler pages secret put STRIPE_WEBHOOK_SECRET
 ```
 
-Test mode and live mode have separate endpoints and separate signing secrets.
-When you go live (step 6), add the endpoint again in live mode and replace
-`STRIPE_WEBHOOK_SECRET` with the live one.
+Skip the test-mode endpoint: previews share this database, so test payments
+would be recorded as real sales (step 4 above). If one already exists in test
+mode, delete it, and make sure the production `STRIPE_WEBHOOK_SECRET` is the
+live endpoint's, not a test one. To exercise the webhook locally, use
+`stripe listen` against `npm run dev` (below).
 
 While bench units are on sale, leave bank-debit payment methods (ACH Direct
 Debit and the like) off in **Settings → Payment methods**. They finish
