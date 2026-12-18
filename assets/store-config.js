@@ -12,4 +12,4 @@ export const CHECKOUT_ENDPOINT = "/api/checkout";
 
 // Shown on the storefront and in the order confirmation.
 export const STORE_NAME = "dhole.dev store";
-export const SUPPORT_EMAIL = "";
+export const SUPPORT_EMAIL = "store@dhole.dev";
