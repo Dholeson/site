@@ -128,8 +128,8 @@ export function priceCart() {
     subtotalCents,
     shippingCents: shipping.cents,
     shippingLabel: shipping.label,
-    // Sales tax is calculated by Stripe at checkout, not here, so this total is
-    // shown as "before tax" in the UI.
+    // No sales tax is charged while ENABLE_AUTOMATIC_TAX is "false", so this total
+    // is what the buyer pays. When tax is turned on, change the cart line in store.js back.
     totalCents: subtotalCents + shipping.cents
   };
 }

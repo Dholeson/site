@@ -312,7 +312,7 @@ export function renderCart() {
           <div><dt>${esc(shippingLabel)}</dt><dd class="num">${formatMoney(shippingCents)}</dd></div>
           <div class="grand"><dt>Total</dt><dd class="num">${formatMoney(totalCents)}</dd></div>
         </dl>
-        <p class="quiet">Sales tax, where it applies, is added at checkout.</p>
+        <p class="quiet">The total is what you pay. No sales tax is added at checkout.</p>
         ${unavailable.length ? `<p class="quiet">${esc(blockedText)}</p>` : ""}
         <button class="button wide" id="checkout-btn" ${blocked ? "disabled" : ""}>Check out</button>
       </div>`;
