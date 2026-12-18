@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { onRequest as bench } from "../functions/api/bench/[[path]].js";
 import { onRequest as store } from "../functions/api/store/[[path]].js";
-import { products } from "../data/products.js";
+import { consoleItem } from "./support/catalogue.js";
 import { harness } from "./support/harness.js";
 import {
   TOKEN, makeEnv, call, jpeg, imageName, pushListing, holdDirect, iso
@@ -45,7 +45,7 @@ test("each listing has exactly the products.js keys plus images and source, and 
     "platform", "priceCents", "shippingClass", "source", "stock"
   ]);
   // Same keys as a hand-made product, so the storefront can merge them.
-  for (const key of Object.keys(products[0])) assert.ok(key in l, `missing ${key}`);
+  for (const key of Object.keys(consoleItem)) assert.ok(key in l, `missing ${key}`);
   assert.equal(l.stock, 1);
   assert.equal(l.source, "bench");
   assert.equal(l.priceCents, 22900);

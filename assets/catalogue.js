@@ -37,7 +37,9 @@ function clean(l) {
   if (!images.length) return null;
   return {
     id: l.id,
-    name: l.name,
+    // Display only: a spaced dash in a bench name becomes a comma, to match
+    // the site's copy. Checkout and Stripe use the bench's own name from D1.
+    name: l.name.replace(/\s+[—–]\s+/g, ", "),
     platform: l.platform,
     category: l.category,
     condition: l.condition,

@@ -397,15 +397,15 @@ export const work = [
   {
     id: "shop",
     title: "The store",
-    line: "Where I sell refurbished retro consoles. Card checkout, and refurbished units pushed straight from my bench app with their real photos.",
+    line: "Where I sell refurbished game consoles. Card checkout, and refurbished units pushed straight from my bench app with their real photos.",
     kind: "Web apps",
     year: 2026,
     see: { label: "store.dhole.dev", href: "https://store.dhole.dev" },
     links: [{ label: "Source", href: "https://github.com/Dholeson/site" }],
     pitch:
-      "A storefront for the retro consoles I refurbish, with Stripe checkout, built so a buyer can't be overcharged and I can't be underpaid.",
+      "A storefront for the consoles I refurbish, with Stripe checkout, built so a buyer can't be overcharged and I can't be underpaid.",
     role: "Solo: design, direction and deployment. AI coding agents wrote most of the code.",
-    users: "People buying tested retro hardware, and me as the seller who'd absorb any pricing mistake.",
+    users: "People buying tested secondhand consoles, and me as the seller who'd absorb any pricing mistake.",
     status: "Built, payments being connected",
     problem:
       "Take card payments without running a server of my own, and without the price ever being something a buyer could change.",

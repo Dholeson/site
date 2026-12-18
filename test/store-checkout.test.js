@@ -8,12 +8,11 @@ import assert from "node:assert/strict";
 import { onRequest as checkout } from "../functions/api/checkout.js";
 import { onRequest as bench } from "../functions/api/bench/[[path]].js";
 import { reserveUnits } from "../lib/store-db.js";
-import { products } from "../data/products.js";
+import { smallItem } from "./support/catalogue.js";
 import { harness } from "./support/harness.js";
 import { makeEnv, call, pushListing, row, holdDirect, iso, TOKEN } from "./support/store-fixtures.js";
 
 const { section, test, run } = harness();
-const smallItem = products.find(p => p.shippingClass === "small");
 
 // Replaces fetch (the only thing checkout fetches is Stripe) for one test.
 function stubStripe(answer = () => ({ status: 200, body: { id: "cs_test_1", url: "https://checkout.stripe.com/c/pay/cs_test_1" } })) {

@@ -5,13 +5,12 @@
 
 import assert from "node:assert/strict";
 import { products } from "../data/products.js";
+import { consoleItem, smallItem } from "./support/catalogue.js";
 import {
   priceOrder, shippingFor, toForm, buildSessionPayload, benchIdsIn
 } from "../lib/checkout-core.js";
 import { isBenchId } from "../lib/store-db.js";
 
-const consoleItem = products.find(p => p.shippingClass === "console");
-const smallItem   = products.find(p => p.shippingClass === "small");
 
 let passed = 0;
 function test(name, fn) {

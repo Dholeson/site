@@ -380,10 +380,10 @@ this scale.
 **Shipping is flat-rate per box size.** Console-sized or accessory-sized, and
 the largest item in the order decides. No weight-based or international rates.
 
-**The product images are illustrations, not photographs.** For used hardware,
-buyers expect photos of the actual unit, and some marketplaces require it. Swap
-them in before taking real money: drop files in `assets/store/` and point each
-product's `image` at them.
+**Hand-made items need real photos.** The catalogue in `data/products.js` is
+empty for now; the store sells bench units, which carry the bench's own
+photos. If you list a hand-made item, put a photo of it in `assets/store/` and
+point its `image` at it. Buyers of used hardware expect a photo of the thing.
 
 ---
 

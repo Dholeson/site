@@ -36,7 +36,7 @@ There is no build step. Cloudflare Pages is connected to this repo: merging to
 | `store/` | The store's pages (`index`, `product`, `cart`, `order-complete`, `checkout-cancelled`, plus its own `robots.txt` and `sitemap.xml`), served at store.dhole.dev. `product?id=ro-0042` renders a bench unit with a photo gallery |
 | `functions/_middleware.js` | Host routing: store.dhole.dev → `/store/`; every old store address on dhole.dev → 301 to `STORE_URL`; `/case?id=` → `/work/<id>` |
 | `assets/base.css`, `site.css`, `store.css`, `fonts/` | The design. `base.css` is shared by the site, the store and the 8192 shell |
-| `data/products.js` | Hand-made catalogue — prices, stock, copy (not bench units) |
+| `data/products.js` | Hand-made catalogue — prices, stock, copy (not bench units). Empty for now; the shape of an item is in its comment |
 | `functions/api/checkout.js` | Stripe Checkout, as a Pages Function. Prices and holds bench units from D1 |
 | `functions/api/bench/[[path]].js` | Bench API RefurbOS calls (Bearer `BENCH_TOKEN`): photos, listings, withdraw, sales |
 | `functions/api/store/[[path]].js` | Public: `/api/store/listings` (live units, products.js shape) and `/api/store/img/<sha256>.jpg` (R2) |
@@ -325,9 +325,11 @@ These are why a local session is more useful than a cloud one:
 2. **`SSL_ERROR_NO_CYPHER_OVERLAP`** was seen on a `*.pages.dev` preview URL in
    Firefox. Untriaged — most likely antivirus TLS scanning or a Firefox TLS
    setting, but nobody has actually loaded the production URL to check.
-3. **Hand-made products' images are illustrations, not photographs.** Bench
-   units carry the bench's real photos; the `data/products.js` items don't.
-   Buyers of used hardware expect real photos. Swap before taking real money.
+3. **The hand-made catalogue is empty.** On 2026-12-18 the placeholder items
+   in `data/products.js` (illustrations, not photos) were removed; the store
+   sells only bench units. The hand-made path still works and is tested
+   against stand-in items (`test/support/catalogue.js`). Anything added back
+   needs a real photo: buyers of used hardware expect one.
 4. **Delayed payment methods would lose bench sales.** A bank debit completes
    a Checkout Session with `payment_status: "unpaid"` and settles later; the
    webhook only records paid sessions (the contract), so keep such methods off
