@@ -134,7 +134,7 @@ test("/u/unpair clears the cookie", async () => {
   assert.equal(r.res.headers.get("Set-Cookie"), "rfb_bench=; Path=/u; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
 });
 
-test("_routes.json sends /u/* to Functions (Pages runs nothing else outside /api/*)", () => {
+test("_routes.json sends /u/* and /api/* to Functions", () => {
   const routes = JSON.parse(readFileSync(new URL("../_routes.json", import.meta.url), "utf8"));
   assert.ok(routes.include.includes("/u/*"), JSON.stringify(routes));
   assert.ok(routes.include.includes("/api/*"));

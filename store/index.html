@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refurbished retro consoles / dhole.dev store</title>
+<meta name="description" content="Nintendo consoles, controllers and accessories, each one opened, cleaned and tested before it's listed.">
+<link rel="canonical" href="https://store.dhole.dev/">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/store.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dhole.dev store">
+<meta property="og:url" content="https://store.dhole.dev/">
+<meta property="og:title" content="Refurbished retro consoles / dhole.dev store">
+<meta property="og:description" content="Nintendo consoles, controllers and accessories, each one opened, cleaned and tested before it's listed.">
+<meta property="og:image" content="https://dhole.dev/assets/brand/og-store.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="module" src="/assets/entry/store.js"></script>
+</head>
+<body>
+<div class="frame">
+<nav class="topline" aria-label="Store"><a class="home" href="./">dhole.dev store</a><a href="cart">Cart<span class="count" data-cart-count></span></a></nav>
+
+<header class="store-head">
+<h1>Old Nintendo hardware, opened up and tested</h1>
+<p class="lede">Every console is opened, cleaned and boot-checked before it's listed. Controller sticks go on the <a href="https://dhole.dev/projects/drift-tester">drift tester</a> I wrote for the job. A refurbished unit is one of one: the console in the photos is the one that ships.</p>
+</header>
+
+<main>
+<form class="filters" role="search" aria-label="Filter the store">
+<label>Search <input type="search" id="filter-search" placeholder="N64, controller"></label>
+<label>Platform <select id="filter-platform"><option value="all">All</option></select></label>
+<label>Type <select id="filter-category">
+<option value="all">All</option>
+<option value="console">Consoles</option>
+<option value="accessory">Accessories</option>
+</select></label>
+<label>Sort <select id="filter-sort">
+<option value="default">Featured</option>
+<option value="price-asc">Price, low to high</option>
+<option value="price-desc">Price, high to low</option>
+<option value="name">Name</option>
+</select></label>
+<p class="quiet num" id="result-count" aria-live="polite"></p>
+</form>
+<div id="store-notice"></div>
+<ul class="goods" id="product-grid"></ul>
+</main>
+
+<footer class="endline"><span>Ships from the US</span>
+<a href="https://dhole.dev/">dhole.dev</a>
+<a href="https://dhole.dev/projects/drift-tester">Drift tester</a></footer>
+</div>
+</body>
+</html>

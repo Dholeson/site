@@ -41,7 +41,7 @@ function render(path, text, lengths) {
     const span = document.createElement("span");
     span.textContent = s;
     const ws = !/\S/.test(s);
-    span.className = ws ? "ws" : `t${n++ % 5}`;
+    span.className = ws ? "ws" : `t${n++ % 2}`;
     if (!ws && ranges.some(([a, b]) => i < b && i + len > a)) { span.classList.add("w"); words++; }
     frag.append(span);
     i += len;
@@ -72,9 +72,9 @@ function tabs(items, show) {
 async function show(it) {
   const text = await getText(it.url);
   const r = render(it.path, text, it.lengths);
-  $("note").textContent = `${fmt(r.tokens)} tokens shown (chips that split one emoji or accented letter are merged) · ` +
-    `~${fmt(r.words)} of them are words a visitor reads (a rough guess)` +
-    (r.drift ? " · this file no longer matches its sealed token map" : "");
+  $("note").textContent = `${fmt(r.tokens)} tokens. Where one emoji or accented letter was split across tokens, the pieces are shown as one. ` +
+    `Roughly ${fmt(r.words)} of them are words a visitor reads; that part is an estimate.` +
+    (r.drift ? " This file no longer matches its sealed token map." : "");
 }
 
 for (const [box, cls] of [["t-plain", "plain"], ["t-words", "words"]])
@@ -84,18 +84,18 @@ try {
   const e = q.get("e"), k = q.get("k");
   if (e && SAFE.test(e)) {
     const rec = await getJSON(`/8192/${e}/tokens.json`);
-    document.title = `${rec.title} — view the tokens`;
+    document.title = `${rec.title} / Read the tokens`;
     $("title").textContent = rec.title || e;
     $("open").href = `/8192/${e}/`;
     $("stat").innerHTML = "";
     $("stat").append(Object.assign(document.createElement("b"), { textContent: fmt(rec.own) }),
-      ` / ${fmt(rec.budget)} own` + (rec.inherited ? ` · +${fmt(rec.inherited)} inherited (${rec.uses.join(", ")})` : "") +
-      ` · ${rec.counter} · rules v${rec.rules}`);
+      ` of ${fmt(rec.budget)} tokens` + (rec.inherited ? `, plus ${fmt(rec.inherited)} from the kit (${rec.uses.join(", ")})` : "") +
+      `. Counted with ${rec.counter}, under rules v${rec.rules}.`);
     const files = [...rec.files].sort((a, b) => (b.path === "index.html") - (a.path === "index.html"));
-    const items = files.map(f => ({ label: `${f.path} · ${fmt(f.tokens)}`, path: f.path, url: `/8192/${e}/${f.path}`, lengths: f.lengths }));
+    const items = files.map(f => ({ label: `${f.path} (${fmt(f.tokens)})`, path: f.path, url: `/8192/${e}/${f.path}`, lengths: f.lengths }));
     for (const name of rec.introduces) {
       const t = await getJSON(`/8192/kit/${name}.tokens.json`);
-      items.push({ label: `kit/${name}.js · banked here`, kit: true, path: `${name}.js`, url: `/8192/kit/${name}.js`, lengths: t.lengths });
+      items.push({ label: `kit/${name}.js (banked here)`, kit: true, path: `${name}.js`, url: `/8192/kit/${name}.js`, lengths: t.lengths });
     }
     tabs(items, show);
   } else if (k && SAFE.test(k)) {
@@ -103,12 +103,12 @@ try {
     const m = kit[k];
     $("title").textContent = `kit/${k}`;
     $("open").href = `/8192/${m.paid_by}/`;
-    $("open").textContent = `banked by ${m.paid_by} →`;
-    $("stat").textContent = `${fmt(m.tokens)} tokens · cost ${fmt(m.cost)}${m.from ? ` (tweak of ${m.from})` : ""}`;
+    $("open").textContent = `Banked by ${m.paid_by}`;
+    $("stat").textContent = `${fmt(m.tokens)} tokens. Cost ${fmt(m.cost)}${m.from ? `, as a change to ${m.from}` : ""}.`;
     tabs([{ label: `${k}.js`, path: `${k}.js`, url: `/8192/kit/${k}.js`, lengths: t.lengths }], show);
   } else {
     $("title").textContent = "Nothing to view";
-    $("note").textContent = "Open this from an edition's card on the hub.";
+    $("note").textContent = "Open this from an edition on the 8192 Tokens page.";
   }
 } catch (err) {
   $("title").textContent = "Couldn't load that";

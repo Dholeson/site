@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discover Cleaner / dhole.dev</title>
+<meta name="description" content="A Spotify and Last.fm companion. It clears songs from a &quot;to listen&quot; playlist once you&#39;ve heard them, so the backlog finally gets shorter, and it builds reports and artist pages out of your listening history.">
+<link rel="canonical" href="https://dhole.dev/work/discover-cleaner">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dhole.dev">
+<meta property="og:url" content="https://dhole.dev/work/discover-cleaner">
+<meta property="og:title" content="Discover Cleaner / dhole.dev">
+<meta property="og:description" content="A Spotify and Last.fm companion. It clears songs from a &quot;to listen&quot; playlist once you&#39;ve heard them, so the backlog finally gets shorter, and it builds reports and artist pages out of your listening history.">
+<meta property="og:image" content="https://dhole.dev/assets/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<div class="frame">
+<nav class="topline" aria-label="Site"><a class="home" href="/">dhole.dev</a><a href="/#projects">All projects</a></nav>
+<main class="work">
+<header class="work-head">
+<h1>Discover Cleaner</h1>
+<p class="lede">A Spotify and Last.fm companion. It clears songs from a &quot;to listen&quot; playlist once you&#39;ve heard them, so the backlog finally gets shorter, and it builds reports and artist pages out of your listening history.</p>
+<p class="actions"><a class="button" href="/projects/discover-cleaner-demo/">Open the demo</a>
+<a href="https://github.com/Dholeson/spotify-discover-cleaner">Source on GitHub</a></p>
+</header>
+<figure class="lead-shot">
+<img src="/assets/work/discover-cleaner/now.webp" width="1440" height="900" alt="The Now page: the song playing, a countdown to when it clears from the backlog, and Like, Keep and Clear now buttons.">
+</figure>
+<div class="work-grid">
+<aside>
+<dl class="facts">
+<div><dt>Role</dt><dd>Solo: product design, direction and testing. AI coding agents wrote most of the code.</dd></div>
+<div><dt>For</dt><dd>Anyone whose save-for-later playlist only grows. Me first.</dd></div>
+<div><dt>Status</dt><dd>Live demo, open source</dd></div>
+<div><dt>Type</dt><dd>Tools, 2026</dd></div>
+<div><dt>Built with</dt><dd>Python, Flask, SQLite, Vanilla JS, Spotify API, Last.fm API</dd></div>
+</dl>
+</aside>
+<div class="work-body">
+<section>
+<h2>The problem</h2>
+<p>My backlog playlist of Discover Weekly finds had reached 1,187 tracks. About 30 new songs arrive every week and nothing removed the ones I&#39;d already heard, so the list only grew. An earlier version of this app was meant to fix that, and the rebuild started by working out why it hadn&#39;t.</p>
+</section>
+<section>
+<h2>What I built</h2>
+<ul>
+<li>A song leaves the backlog once it has really played. The app always shows what will happen to the song playing and when, and keep, clear now, like and undo are one tap away.</li>
+<li>Reports for any week, month, year or all time, and a page for every artist, from one ledger of 49,548 plays going back to 2021.</li>
+<li>A live demo of the real interface that runs in the browser, an offline mode, and a guided setup for your own Spotify developer app.</li>
+<li>444 automated tests. The source is on GitHub.</li>
+</ul>
+</section>
+<section>
+<h2>Decisions</h2>
+<h3>Auditing the old app before rebuilding it</h3>
+<p>About 20 AI agents went through the existing app in parallel: some read the code, one analysed the data and one used it hands-on. Every bug they reported went to a separate agent whose job was to disprove it before anything was fixed; 171 held up and 5 didn&#39;t. The worst of them: the app could only see 500 of the 1,187 backlog tracks, so 58% could never be cleared; the Last.fm sync had quietly stopped in May; and the settings API sent secrets to the browser.</p>
+<h3>Making the numbers agree with Last.fm</h3>
+<p>The audit found 29% of scrobbles filed under the wrong day (UTC instead of local time), and removals counted twice. Reports now read from one ledger that merges Last.fm scrobbles with the app&#39;s own plays and counts each listen once. Its April 2026 total is within 2 plays of Last.fm&#39;s own report for that month (661 against 659).</p>
+<h3>Removing songs safely</h3>
+<p>Deleting songs from someone&#39;s playlist is the one thing it can&#39;t get wrong. Nothing is removed until the app has read the whole playlist, a removal that fails is queued and retried, and any clear can be undone for 30 minutes, back in its original position. Tests run against a simulated Spotify, so a test can never touch a real playlist.</p>
+<h3>Working inside Spotify&#39;s 2026 rules</h3>
+<p>Since February 2026 a Spotify developer app is limited to 5 users, its owner needs Premium, and wider access is kept for large businesses. That ruled out a hosted &quot;log in with Spotify&quot; site, so there are three ways in instead: the browser demo, an offline mode, and a setup guide for your own Spotify app.</p>
+</section>
+<section>
+<h2>More screenshots</h2>
+<div class="shots">
+<figure>
+<img src="/assets/work/discover-cleaner/now-phone.webp" width="390" height="844" alt="The Now page on a phone, with the countdown and the player bar" loading="lazy">
+<figcaption>The same Now page on a phone.</figcaption>
+</figure>
+<figure>
+<img src="/assets/work/discover-cleaner/insights-report.webp" width="1440" height="900" alt="A monthly Insights report: plays per day and the month&#39;s totals against the month before" loading="lazy">
+<figcaption>A monthly report, compared with the month before.</figcaption>
+</figure>
+<figure>
+<img src="/assets/work/discover-cleaner/artist.webp" width="1440" height="900" alt="The artist page for Dance Gavin Dance: plays, rank, first and last listen, longest streak" loading="lazy">
+<figcaption>An artist page: plays, rank, first and last listen, streaks.</figcaption>
+</figure>
+<figure>
+<img src="/assets/work/discover-cleaner/library-backlog.webp" width="1440" height="900" alt="The backlog list in Library, with the song playing now and its countdown" loading="lazy">
+<figcaption>The backlog itself, with the song playing now at the top.</figcaption>
+</figure>
+</div>
+</section>
+<section>
+<h2>Trying it</h2>
+<p>The <a href="/projects/discover-cleaner-demo/">demo</a> is the real interface running in your browser on my own listening history, frozen on Oct 4, 2026. Spotify is simulated: let a backlog song play for 15 seconds, watch it clear, then undo it. Album covers load from Spotify&#39;s image server and everything else comes from this site.</p>
+<p>To run the whole app offline with a simulated Spotify you need Python 3.10 or newer and no Spotify account:</p>
+<pre><code>git clone https://github.com/Dholeson/spotify-discover-cleaner.git
+cd spotify-discover-cleaner
+run.bat --demo     # Windows
+./run.sh --demo    # macOS / Linux</code></pre>
+</section>
+<section>
+<h2>Using it with your own Spotify</h2>
+<p>You need Premium on the account that creates the Spotify developer app (Spotify&#39;s rule), and the developer app itself, which is free and takes about five minutes; the app&#39;s Setup screen walks you through it. A Last.fm account is optional, but it&#39;s what fills the reports with your full history. Everything stays on your computer. The <a href="https://github.com/Dholeson/spotify-discover-cleaner#use-it-with-your-spotify">setup guide</a> is on GitHub.</p>
+</section>
+<section>
+<h2>Where it stands</h2>
+<p>Rebuilt and open source, with 444 automated tests. Anyone can try the real interface in a browser with no account.</p>
+</section>
+
+<p class="note">Not affiliated with or endorsed by Spotify. The demo&#39;s listening history is my own, frozen on Oct 4, 2026.</p>
+</div>
+</div>
+</main>
+<nav class="pager" aria-label="More projects">
+<a href="/work/fsca-show-finder"><span class="quiet">Previous</span> FSCA Show Finder</a>
+<a href="/work/lazy-sunday"><span class="quiet">Next</span> Lazy Sunday</a>
+</nav>
+<footer class="endline"><a href="/">dhole.dev</a>
+<a href="/8192/">8192 Tokens</a>
+<a href="https://store.dhole.dev">Store</a>
+<a href="https://github.com/Dholeson">GitHub</a></footer>
+</div>
+</body>
+</html>

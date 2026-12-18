@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debrief / dhole.dev</title>
+<meta name="description" content="Halo Infinite stats arranged around when you&#39;d look at them: just before a match, and after a session.">
+<link rel="canonical" href="https://dhole.dev/work/halo-debrief">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dhole.dev">
+<meta property="og:url" content="https://dhole.dev/work/halo-debrief">
+<meta property="og:title" content="Debrief / dhole.dev">
+<meta property="og:description" content="Halo Infinite stats arranged around when you&#39;d look at them: just before a match, and after a session.">
+<meta property="og:image" content="https://dhole.dev/assets/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<div class="frame">
+<nav class="topline" aria-label="Site"><a class="home" href="/">dhole.dev</a><a href="/#projects">All projects</a></nav>
+<main class="work">
+<header class="work-head">
+<h1>Debrief</h1>
+<p class="lede">Halo Infinite stats arranged around when you&#39;d look at them: just before a match, and after a session.</p>
+<p class="actions"><a class="button" href="https://dholeson.github.io/halo-reporting/">Open Debrief</a>
+<a href="https://github.com/Dholeson/halo-reporting">Source</a></p>
+</header>
+
+<div class="work-grid">
+<aside>
+<dl class="facts">
+<div><dt>Role</dt><dd>Solo: product design, direction and testing. AI coding agents wrote most of the code.</dd></div>
+<div><dt>For</dt><dd>Halo players who want to get better, starting with me, plus anyone I scout or share a view with.</dd></div>
+<div><dt>Status</dt><dd>Live, updates itself</dd></div>
+<div><dt>Type</dt><dd>Web apps, 2026</dd></div>
+<div><dt>Built with</dt><dd>Python, GitHub Actions, GitHub Pages, Vanilla JS</dd></div>
+</dl>
+</aside>
+<div class="work-body">
+<section>
+<h2>The problem</h2>
+<p>Halo&#39;s own stats screens tell you what happened in one match. They don&#39;t tell you where you win, when you start tilting, or what to change on the map you&#39;re about to play.</p>
+</section>
+<section>
+<h2>What I built</h2>
+<ul>
+<li>A pre-match briefing: pick the map and mode and get a verdict, your numbers there against your usual, and a plan.</li>
+<li>A coach that ranks findings about you: win conditions, tilt, fatigue over a session, warm-up, time of day and map pool.</li>
+<li>Ranked history, matches grouped into play sessions, and a squad view of who you win with.</li>
+<li>Scouting: look up any player and get their newest 300 games in about three minutes.</li>
+</ul>
+</section>
+<section>
+<h2>Decisions</h2>
+<h3>Organised by when you&#39;d open it</h3>
+<p>The app is built around two moments, loading into a match (Briefing) and finishing a session (Debrief and Coach), instead of one long table of numbers.</p>
+<h3>Showing how sure each finding is</h3>
+<p>Every coach finding comes with its evidence and a confidence level, so a pattern from five games doesn&#39;t look like one from five hundred.</p>
+<h3>A URL for every view</h3>
+<p>Filters, presets and saved views live in the URL, so any view can be bookmarked or sent to a teammate.</p>
+<h3>No server to look after</h3>
+<p>It runs entirely on GitHub&#39;s free tooling. GitHub&#39;s scheduler is unreliable, so an open page also checks for new games itself, more often if you&#39;ve played recently.</p>
+</section>
+
+<section>
+<h2>Where it stands</h2>
+<p>Live, and keeps itself current with no manual steps.</p>
+</section>
+
+<p class="note">Built under Microsoft&#39;s Game Content Usage Rules. Not affiliated with or endorsed by Microsoft.</p>
+</div>
+</div>
+</main>
+<nav class="pager" aria-label="More projects">
+<a href="/work/lazy-sunday"><span class="quiet">Previous</span> Lazy Sunday</a>
+<a href="/work/osrs-skills"><span class="quiet">Next</span> OSRS skills rebuild</a>
+</nav>
+<footer class="endline"><a href="/">dhole.dev</a>
+<a href="/8192/">8192 Tokens</a>
+<a href="https://store.dhole.dev">Store</a>
+<a href="https://github.com/Dholeson">GitHub</a></footer>
+</div>
+</body>
+</html>

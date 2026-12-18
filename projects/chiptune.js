@@ -1,23 +1,16 @@
-// Chiptune Sequencer
-//
-// Every sound here is generated at runtime from oscillators and a noise buffer.
-// No samples, no audio library.
-//
-// Timing note: stepping the sequencer straight off setInterval drifts audibly,
-// because timer callbacks are not sample-accurate and jitter under load. So the
-// timer only acts as a *lookahead* -- it wakes up often and schedules any notes
-// falling inside the next slice directly on the AudioContext clock, which is
-// sample-accurate. This is the standard Web Audio scheduling pattern.
+// Chiptune sequencer. Sounds are oscillators and one noise buffer. The timer
+// only looks ahead: it wakes every 25 ms and schedules the next 100 ms of notes
+// on the AudioContext clock, which is sample-accurate where timers aren't.
 
 const STEPS = 16;
 
 const TRACKS = [
-  { name: "Lead",    freq: 523.25, type: "melodic", color: "#a78bfa" }, // C5
-  { name: "Harmony", freq: 392.00, type: "melodic", color: "#22d3ee" }, // G4
-  { name: "Alt",     freq: 329.63, type: "melodic", color: "#34d399" }, // E4
-  { name: "Bass",    freq: 130.81, type: "bass",    color: "#fbbf24" }, // C3
-  { name: "Snare",   freq: 0,      type: "noise",   color: "#f87171" },
-  { name: "Hat",     freq: 0,      type: "hat",     color: "#98a1b3" }
+  { name: "Lead",    freq: 523.25, type: "melodic" }, // C5
+  { name: "Harmony", freq: 392.00, type: "melodic" }, // G4
+  { name: "Alt",     freq: 329.63, type: "melodic" }, // E4
+  { name: "Bass",    freq: 130.81, type: "bass" }, // C3
+  { name: "Snare",   freq: 0,      type: "noise" },
+  { name: "Hat",     freq: 0,      type: "hat" }
 ];
 
 const LOOKAHEAD_MS = 25;    // how often the timer wakes
@@ -77,7 +70,7 @@ export function initChiptune() {
 
 function buildGrid() {
   els.grid.innerHTML = TRACKS.map((t, row) => `
-    <div class="seq-row" style="--track-color:${t.color}">
+    <div class="seq-row">
       <span class="seq-label">${t.name}</span>
       ${Array.from({ length: STEPS }, (_, col) => `
         <button class="seq-cell${col % 4 === 0 ? " beat" : ""}"
@@ -140,7 +133,6 @@ function start() {
   state.step = 0;
   state.nextNoteTime = ctx.currentTime + 0.05;
   els.play.textContent = "Stop";
-  els.play.classList.add("btn-primary");
   state.timer = setInterval(scheduler, LOOKAHEAD_MS);
 }
 
@@ -149,7 +141,6 @@ function stop() {
   clearInterval(state.timer);
   state.timer = null;
   els.play.textContent = "Play";
-  els.play.classList.remove("btn-primary");
   els.grid.querySelectorAll(".playing").forEach(c => c.classList.remove("playing"));
 }
 

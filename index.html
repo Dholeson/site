@@ -1,80 +1,110 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>dhole.dev — projects and retro consoles</title>
-  <meta name="description" content="Browser-playable side projects, and tested retro game consoles and accessories for sale." />
-  <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png" />
-  <link rel="canonical" href="https://dhole.dev/" />
-
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="dhole.dev" />
-  <meta property="og:url" content="https://dhole.dev/" />
-  <meta property="og:title" content="dhole.dev — projects and retro consoles" />
-  <meta property="og:description" content="Browser-playable projects, and tested retro game consoles and accessories for sale." />
-  <meta property="og:image" content="https://dhole.dev/assets/brand/og.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="dhole.dev — projects and retro consoles" />
-  <meta name="twitter:description" content="Browser-playable projects, and tested retro game consoles and accessories for sale." />
-  <meta name="twitter:image" content="https://dhole.dev/assets/brand/og.png" />
-  <link rel="stylesheet" href="/assets/site.css" />
-  <link rel="stylesheet" href="/assets/pages.css" />
-  <script type="module" src="/assets/entry/home.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dhole.dev</title>
+<meta name="description" content="Software I make in my spare time, from a dog show calendar to small browser games, with a page on how each one was built.">
+<link rel="canonical" href="https://dhole.dev/">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dhole.dev">
+<meta property="og:url" content="https://dhole.dev/">
+<meta property="og:title" content="dhole.dev">
+<meta property="og:description" content="Software I make in my spare time, from a dog show calendar to small browser games, with a page on how each one was built.">
+<meta property="og:image" content="https://dhole.dev/assets/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
-  <section class="hero">
-    <div class="wrap">
-      <p class="eyebrow">Projects &amp; hardware</p>
-      <h1>Things I build, and <span class="grad">consoles I bring back</span>.</h1>
-      <p>
-        Every project here runs in your browser — no downloads, no install, just open it.
-        The shop is the other half: retro consoles and accessories, cleaned and tested
-        before they go out.
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="/projects.html">Try the projects</a>
-        <a class="btn" href="/store.html">Visit the shop</a>
-      </div>
-    </div>
-  </section>
-
-  <main>
-    <div class="wrap">
-      <section class="section">
-        <div class="section-head">
-          <h2>Playable projects</h2>
-          <a class="more" href="/projects.html">All projects →</a>
-        </div>
-        <div class="grid grid-2" id="home-projects"></div>
-      </section>
-
-      <section class="section">
-        <div class="section-head">
-          <h2>In the shop</h2>
-          <a class="more" href="/store.html">Everything for sale →</a>
-        </div>
-        <div class="grid" id="home-products"></div>
-      </section>
-
-      <section class="section">
-        <div class="split-note">
-          <div>
-            <h2>Why the consoles are tested</h2>
-            <p class="muted">
-              Anything I sell gets opened, cleaned, and put through a full boot before it
-              is listed. Controller sticks get measured with the drift tester on this
-              site, so when a listing says the stick is good, that is a reading rather
-              than an opinion.
-            </p>
-            <a class="btn btn-sm" href="/projects/drift-tester.html">Try the drift tester →</a>
-          </div>
-        </div>
-      </section>
-    </div>
-  </main>
+<div class="frame">
+<header class="intro">
+<h1>dhole.dev</h1>
+<p class="lede">I&#39;m a senior product manager. In my spare time I make software: a show calendar for a dog club, a cleanup tool for my Spotify library, Halo and League stats, a Minecraft launcher for friends, and some small things you can try right here in the browser. Each one has a page on what it&#39;s for and how it was built.</p>
+<p class="contact"><a href="https://github.com/Dholeson">GitHub</a></p>
+</header>
+<main>
+<section class="index" id="projects" aria-labelledby="projects-h">
+<h2 id="projects-h">Projects</h2>
+<ul class="rows">
+<li class="row">
+<a class="row-title" href="/work/fsca-show-finder">FSCA Show Finder</a>
+<p class="row-line">Every upcoming AKC dog show on one calendar and map, with the breed&#39;s ring times pulled out of the judging programs.</p>
+<p class="row-see"><a href="https://finnishspitzclub.github.io/fsca-events/">Open it</a></p>
+</li>
+<li class="row">
+<a class="row-title" href="/work/discover-cleaner">Discover Cleaner</a>
+<p class="row-line">Takes songs off a Spotify backlog playlist once they&#39;ve been played, and turns my listening history since 2021 into reports.</p>
+<p class="row-see"><a href="/projects/discover-cleaner-demo/">Open the demo</a></p>
+</li>
+<li class="row">
+<a class="row-title" href="/work/lazy-sunday">Lazy Sunday</a>
+<p class="row-line">One-click modded Minecraft for my friends. Press Play on a web page and you&#39;re in the server, mods and all.</p>
+<p class="row-see"><a href="/minecraft">See the page</a></p>
+</li>
+<li class="row">
+<a class="row-title" href="/work/halo-debrief">Debrief</a>
+<p class="row-line">Halo Infinite stats for before and after you play: how you do on the map you&#39;re loading into, and what to work on.</p>
+<p class="row-see"><a href="https://dholeson.github.io/halo-reporting/">Open Debrief</a></p>
+</li>
+<li class="row">
+<a class="row-title" href="/work/osrs-skills">OSRS skills rebuild</a>
+<p class="row-line">Twelve Old School RuneScape skills built on an open-source server emulator, for a private practice sandbox.</p>
+<p class="row-see"><span class="quiet">Private</span></p>
+</li>
+<li class="row">
+<a class="row-title" href="/work/fsca-site">finnishspitz.org</a>
+<p class="row-line">Reworked the Finnish Spitz Club of America&#39;s website so it reads as the breed&#39;s official club.</p>
+<p class="row-see"><a href="https://finnishspitz.org">Visit the site</a></p>
+</li>
+<li class="row">
+<a class="row-title" href="/work/leagueify">Leagueify</a>
+<p class="row-line">A practice tracker for ranked League of Legends that measures the thing you&#39;re working on across your matches.</p>
+<p class="row-see"><span class="quiet">Demo on request</span></p>
+</li>
+<li class="row">
+<a class="row-title" href="/work/darkroom">Darkroom</a>
+<p class="row-line">A short first-person story game about one night, a coastal town and a roll of film.</p>
+<p class="row-see"><span class="quiet">Windows build on request</span></p>
+</li>
+<li class="row">
+<a class="row-title" href="/work/shop">The store</a>
+<p class="row-line">Where I sell refurbished retro consoles. Card checkout, and refurbished units pushed straight from my bench app with their real photos.</p>
+<p class="row-see"><a href="https://store.dhole.dev">store.dhole.dev</a></p>
+</li>
+<li class="row">
+<a class="row-title" href="/work/drift-tester">Controller drift tester</a>
+<p class="row-line">Plug in a gamepad and get a number for how far its sticks wander at rest.</p>
+<p class="row-see"><a href="/projects/drift-tester">Use it</a></p>
+</li>
+<li class="row">
+<a class="row-title" href="/work/chiptune">Chiptune sequencer</a>
+<p class="row-line">A six-track step sequencer where every sound is generated live from basic waveforms.</p>
+<p class="row-see"><a href="/projects/chiptune">Play it</a></p>
+</li>
+</ul>
+</section>
+<section class="index" id="8192" aria-labelledby="t8192-h">
+<h2 id="t8192-h">8192 Tokens</h2>
+<p class="index-note">A series of small things for the browser, each one shipped in 8,192 tokens of code or fewer. Every edition shows its count and lets you read the tokens. <a href="/8192/">The series, its rules and its kit</a>.</p>
+<ul class="rows">
+<li class="row">
+<a class="row-title" href="/8192/001-spite/">#001 Spite</a>
+<p class="row-line">A two-minute falling-block duel against a bot that climbs the ladder with you. Clear lines, send garbage, earn coins.</p>
+<p class="row-see num"><a href="/8192/view?e=001-spite">6,590 tokens</a></p>
+</li>
+</ul>
+</section>
+</main>
+<footer class="endline"><a href="/">dhole.dev</a>
+<a href="/8192/">8192 Tokens</a>
+<a href="https://store.dhole.dev">Store</a>
+<a href="https://github.com/Dholeson">GitHub</a></footer>
+</div>
 </body>
 </html>

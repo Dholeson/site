@@ -60,7 +60,7 @@ test("a bench line is priced from D1 and the client's price is ignored", async (
     assert.equal(f.get("metadata[bench_ids]"), "ro-0042");
     assert.equal(f.get("metadata[bench_amounts]"), "22900");
     assert.match(f.get("line_items[0][price_data][product_data][images][0]"),
-      /^https:\/\/dhole\.dev\/api\/store\/img\/[0-9a-f]{64}\.jpg$/, "Stripe needs an absolute image URL");
+      /^https:\/\/store\.dhole\.dev\/api\/store\/img\/[0-9a-f]{64}\.jpg$/, "Stripe needs an absolute image URL");
   });
 });
 

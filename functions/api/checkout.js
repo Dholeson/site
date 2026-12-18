@@ -106,12 +106,12 @@ export async function onRequest({ request, env }) {
     }
   }
 
-  // Same-origin by construction, but fall back to the request's own origin so
-  // preview deployments build correct return URLs too.
-  const siteUrl = env.SITE_URL || new URL(request.url).origin;
+  // Stripe sends the buyer back to the store: STORE_URL (wrangler.toml), or
+  // without it this host's /store/, where a preview deployment serves it.
+  const storeUrl = env.STORE_URL || `${new URL(request.url).origin}/store`;
 
   const payload = buildSessionPayload(priced, {
-    siteUrl,
+    storeUrl,
     currency: CURRENCY,
     automaticTax: String(env.ENABLE_AUTOMATIC_TAX) === "true",
     shipToCountries: (env.SHIP_TO_COUNTRIES || "US")

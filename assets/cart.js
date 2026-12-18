@@ -120,7 +120,7 @@ export function priceCart() {
   // Largest box in the order sets the rate; the checkout function decides
   // the real amount.
   const shipping = !items.length
-    ? { label: "—", cents: 0 }
+    ? { label: "Shipping", cents: 0 }
     : items.some(i => i.shippingClass === "console") ? SHIPPING.console : SHIPPING.small;
   return {
     items,
@@ -139,8 +139,7 @@ export function mountCartBadge() {
   const paint = () => {
     const n = countItems();
     document.querySelectorAll("[data-cart-count]").forEach(el => {
-      el.textContent = n > 0 ? String(n) : "";
-      el.style.display = n > 0 ? "inline-flex" : "none";
+      el.textContent = n > 0 ? `(${n})` : "";
     });
   };
   window.addEventListener("cart:changed", paint);
