@@ -1,0 +1,16 @@
+{
+  "name": "Rut Breaker",
+  "short_name": "Rut Breaker",
+  "description": "A day-by-day program for getting out of a rut.",
+  "id": "/rut/",
+  "scope": "/rut/",
+  "display": "standalone",
+  "background_color": "#121418",
+  "theme_color": "#121418",
+  "icons": [
+    { "src": "/rut/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/rut/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/rut/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/rut/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
