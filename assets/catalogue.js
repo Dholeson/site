@@ -55,8 +55,9 @@ function clean(l) {
 }
 
 // Resolves to "ok" or "failed"; never rejects. One request per page load
-// unless reloadBench() is called.
-export function loadBench({ timeoutMs = 8000 } = {}) {
+// unless reloadBench() is called. fresh skips the browser's 30-second copy,
+// for right after this browser put a unit back on sale.
+export function loadBench({ timeoutMs = 8000, fresh = false } = {}) {
   if (pending) return pending;
   state = "loading";
   pending = (async () => {
@@ -65,6 +66,7 @@ export function loadBench({ timeoutMs = 8000 } = {}) {
     try {
       const res = await fetch(LISTINGS_ENDPOINT, {
         headers: { Accept: "application/json" },
+        cache: fresh ? "no-cache" : "default",
         signal: ctrl ? ctrl.signal : undefined
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -83,9 +85,9 @@ export function loadBench({ timeoutMs = 8000 } = {}) {
   return pending;
 }
 
-export function reloadBench() {
+export function reloadBench(options) {
   pending = null;
-  return loadBench();
+  return loadBench(options);
 }
 
 export function benchState() {

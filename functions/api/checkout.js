@@ -148,7 +148,9 @@ export async function onRequest({ request, env }) {
       }
     }
 
-    return json({ url: session.url }, 200);
+    // The session id lets the store cancel this checkout if the buyer comes
+    // back without paying (functions/api/checkout/cancel.js).
+    return json({ url: session.url, session: typeof session.id === "string" ? session.id : null }, 200);
   } catch (err) {
     console.error("Checkout failed:", err && err.message);
     if (hold) await release(env.DB, hold.token);

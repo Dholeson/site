@@ -6,7 +6,9 @@
 
 import { formatMoney, CONDITION_LABELS } from "../data/products.js";
 import { CHECKOUT_ENDPOINT, SUPPORT_EMAIL } from "./store-config.js";
-import { getCart, addToCart, setQty, removeFromCart, priceCart, inCart } from "./cart.js";
+import {
+  getCart, addToCart, setQty, removeFromCart, priceCart, inCart, setPendingCheckout, cancelPendingCheckout
+} from "./cart.js";
 import { allProducts, findAny, isBenchId, loadBench, reloadBench } from "./catalogue.js";
 import { esc } from "./esc.js";
 
@@ -257,7 +259,7 @@ export function renderCart() {
   let carry = "";
 
   function paint() {
-    const { items, unavailable, subtotalCents, shippingCents, shippingLabel, totalCents } = priceCart();
+    const { items, unavailable, subtotalCents, shippingCents, totalCents } = priceCart();
 
     if (!items.length && !unavailable.length) {
       main.innerHTML = `
@@ -309,10 +311,9 @@ export function renderCart() {
       <div class="totals">
         <dl>
           <div><dt>Subtotal</dt><dd class="num">${formatMoney(subtotalCents)}</dd></div>
-          <div><dt>${esc(shippingLabel)}</dt><dd class="num">${formatMoney(shippingCents)}</dd></div>
+          <div><dt>Shipping</dt><dd class="num">${formatMoney(shippingCents)}</dd></div>
           <div class="grand"><dt>Total</dt><dd class="num">${formatMoney(totalCents)}</dd></div>
         </dl>
-        <p class="quiet">Sales tax, where it applies, is added at checkout.</p>
         ${unavailable.length ? `<p class="quiet">${esc(blockedText)}</p>` : ""}
         <button class="button wide" id="checkout-btn" ${blocked ? "disabled" : ""}>Check out</button>
       </div>`;
@@ -379,6 +380,7 @@ export function renderCart() {
 
       if (!res.ok || !data.url) throw new Error(data.error || `Checkout failed (${res.status})`);
 
+      setPendingCheckout(data.session);
       location.href = data.url;
     } catch (err) {
       btn.disabled = false;
@@ -387,7 +389,17 @@ export function renderCart() {
     }
   }
 
+  // Coming back from Stripe without paying: cancel that checkout first, so
+  // the buyer's own units are back on sale before the live stock is read.
+  const hasBench = () => getCart().some(l => isBenchId(l.id));
+  const settle = () => cancelPendingCheckout()
+    .then(sent => hasBench() ? (sent ? reloadBench({ fresh: true }) : loadBench()) : null)
+    .then(paint);
+
   paint();
   // Bench lines show as "checking" until the live listings arrive.
-  if (getCart().some(l => isBenchId(l.id))) loadBench().then(paint);
+  settle();
+  // The browser's Back button from Stripe can restore this page as it was
+  // left, with the button still saying "Opening Stripe checkout".
+  window.addEventListener("pageshow", e => { if (e.persisted) settle(); });
 }

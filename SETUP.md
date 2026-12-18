@@ -148,10 +148,11 @@ On the preview's store, put a unit in the cart and check out with card
 Also press Back on the Stripe page once and confirm you land on
 `store.dhole.dev/checkout-cancelled`.
 
-Checkout put the unit on hold in the live database, so it drops off the live
-store for now. With no webhook the sale isn't recorded, and the hold lapses on
-its own when Stripe expires the session, about half an hour later. The unit is
-then back on sale. The webhook's own logic is covered by
+Checkout put the unit on hold in the live database. Coming back without
+paying (Stripe's back link, or the browser's Back button) cancels that
+checkout and puts the unit straight back on sale. A tab simply closed on
+Stripe's page leaves the hold until Stripe expires the session, about half an
+hour later. The webhook's own logic is covered by
 `npm test`.
 
 ---
@@ -389,7 +390,8 @@ flags that as "sold twice" so you can refund one.
 **Sales tax is off by default.** `ENABLE_AUTOMATIC_TAX` in `wrangler.toml` is
 `"false"`, because Stripe Tax rejects sessions until you have set an origin
 address and tax registrations. Configure Stripe Tax first, then flip it and
-redeploy. Whether you owe sales tax at all is a question for an accountant.
+redeploy, and put a line saying tax is added at checkout back in the cart
+(`renderCart` in `assets/store.js`). Whether you owe sales tax at all is a question for an accountant.
 
 **No order system beyond Stripe.** Stripe emails the customer a receipt and
 emails you a notification; you fulfil from the Stripe dashboard. Reasonable at
