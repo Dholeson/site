@@ -24,13 +24,17 @@
     "somewhere, two opposite points agree"
   ];
 
+  var FONT = "px Charter, 'Iowan Old Style', Palatino, Georgia, serif";
+  var RATIO = 0.42; // the water's ellipse: ripples are wider than they are tall
+
   var dpr = 1;
   var W = 0, H = 0;
 
   var motes = [];
   var particles = [];
   var ripples = [];
-  var current = null;      // { text, state: "in"|"hold"|"out", t, hold, size }
+  var current = null;      // { text, state: "in"|"hold"|"rippling"|"out", t, hold, size, bobF }
+  var surge = null;        // the wave taking the word: { ox, oy, r, t, need }
   var idleAt = 0;          // timestamp when the pool may think for itself
   var lastIdle = -1;
 
@@ -82,7 +86,7 @@
   function fontFor(text) {
     var size = 34;
     do {
-      ctx.font = "italic " + size + "px Charter, 'Iowan Old Style', Palatino, Georgia, serif";
+      ctx.font = "italic " + size + FONT;
       if (ctx.measureText(text).width <= W * 0.86) break;
       size -= 2;
     } while (size > 15);
@@ -90,25 +94,41 @@
   }
 
   function offer(text, hold) {
-    current = { text: text, state: "in", t: 0, hold: hold, size: fontFor(text) };
+    readColors();
+    current = { text: text, state: "in", t: 0, hold: hold, size: fontFor(text), bobF: 0 };
   }
 
-  // sample the drawn text into particles, then let the water have them
+  function wordY() {
+    return H / 2 + current.bobF;
+  }
+
+  function drawWord(alpha) {
+    ctx.font = "italic " + current.size + FONT;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = rgba(colors.ink, alpha * 0.92);
+    ctx.fillText(current.text, W / 2, wordY());
+  }
+
+  // a drop lands somewhere on the word; the wave takes the letters as it passes
   function dissolve() {
     if (reducedMotion.matches) {
       current.state = "out";
       current.t = 0;
       return;
     }
+    ctx.font = "italic " + current.size + FONT;
+    var textW = ctx.measureText(current.text).width;
+
     var off = document.createElement("canvas");
     off.width = W;
     off.height = H;
     var octx = off.getContext("2d", { willReadFrequently: true });
-    octx.font = "italic " + current.size + "px Charter, 'Iowan Old Style', Palatino, Georgia, serif";
+    octx.font = "italic " + current.size + FONT;
     octx.textAlign = "center";
     octx.textBaseline = "middle";
     octx.fillStyle = "#fff";
-    octx.fillText(current.text, W / 2, H / 2);
+    octx.fillText(current.text, W / 2, wordY());
 
     var data = octx.getImageData(0, 0, W, H).data;
     var stride = 2;
@@ -118,22 +138,34 @@
     for (var y = 0; y < H; y += stride) {
       for (var x = 0; x < W; x += stride) {
         if (data[(y * W + x) * 4 + 3] > 128) {
-          var toGlass = Math.random() * 0.7;
           particles.push({
             x: x, y: y,
-            vx: (Math.random() - 0.5) * 6,
-            vy: (Math.random() - 0.5) * 4,
+            vx: 0, vy: 0,
+            released: false,
             age: 0,
-            ttl: 2.5 + Math.random() * 3,
+            ttl: 2.2 + Math.random() * 2.8,
             r: 0.7 + Math.random() * 0.9,
-            c: mix(colors.ink, colors.glass, toGlass)
+            c: mix(colors.ink, colors.glass, Math.random() * 0.7)
           });
         }
       }
     }
-    ripples.push({ x: W / 2, y: H / 2, age: 0, ttl: 1.8 });
-    current = null;
-    idleAt = performance.now() + 9000 + Math.random() * 6000;
+
+    // not politely in the middle: where the drop happens to fall
+    var ox = W / 2 + (Math.random() - 0.5) * textW * 0.6;
+    var oy = wordY() + (Math.random() - 0.5) * current.size * 0.5;
+    var need = 0;
+    var xs = [W / 2 - textW / 2 - 8, W / 2 + textW / 2 + 8];
+    var ys = [wordY() - current.size * 0.75, wordY() + current.size * 0.75];
+    for (var i = 0; i < 2; i++) {
+      for (var j = 0; j < 2; j++) {
+        var dx = xs[i] - ox;
+        var dy = (ys[j] - oy) / RATIO;
+        need = Math.max(need, Math.sqrt(dx * dx + dy * dy));
+      }
+    }
+    surge = { ox: ox, oy: oy, r: 4, t: 0, need: need + 20 };
+    current.state = "rippling";
   }
 
   function mix(a, b, t) {
@@ -171,7 +203,7 @@
       ctx.fill();
     }
 
-    // ripples
+    // old ripples, still settling
     for (i = ripples.length - 1; i >= 0; i--) {
       var rp = ripples[i];
       rp.age += dt;
@@ -180,13 +212,14 @@
       ctx.strokeStyle = rgba(colors.glass, 0.25 * (1 - k));
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.ellipse(rp.x, rp.y, 20 + k * W * 0.35, (20 + k * W * 0.35) * 0.35, 0, 0, Math.PI * 2);
+      ctx.ellipse(rp.x, rp.y, 20 + k * W * 0.35, (20 + k * W * 0.35) * RATIO, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // dissolving letters, drifting like ink
+    // loosed letters, drifting like ink
     for (i = particles.length - 1; i >= 0; i--) {
       var p = particles[i];
+      if (!p.released) continue; // still part of the word; the wave hasn't reached it
       p.age += dt;
       var life = p.age / p.ttl;
       if (life >= 1) { particles.splice(i, 1); continue; }
@@ -204,26 +237,71 @@
     // the current thought
     if (current) {
       current.t += dt;
-      var alpha = 0;
+
+      if (current.state === "in" || current.state === "hold") {
+        current.bobF = Math.sin(t * 1.3) * 1.6; // resting on the water, not printed on it
+      }
+
       if (current.state === "in") {
-        alpha = ease(Math.min(current.t / 1.1, 1));
+        drawWord(ease(Math.min(current.t / 1.1, 1)));
         if (current.t >= 1.1) { current.state = "hold"; current.t = 0; }
       } else if (current.state === "hold") {
-        alpha = 1;
+        drawWord(1);
         if (current.t >= current.hold) dissolve();
       } else if (current.state === "out") {
-        alpha = 1 - ease(Math.min(current.t / 1.6, 1));
+        var oa = 1 - ease(Math.min(current.t / 1.6, 1));
+        drawWord(oa);
         if (current.t >= 1.6) {
           current = null;
           idleAt = now + 9000 + Math.random() * 6000;
         }
-      }
-      if (current) {
-        ctx.font = "italic " + current.size + "px Charter, 'Iowan Old Style', Palatino, Georgia, serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = rgba(colors.ink, alpha * 0.92);
-        ctx.fillText(current.text, W / 2, H / 2);
+      } else if (current.state === "rippling" && surge) {
+        surge.t += dt;
+        surge.r += (110 + 200 * Math.exp(-surge.t * 1.2)) * dt;
+
+        // the wavefront releases what it passes, pushing the ink outward
+        for (i = 0; i < particles.length; i++) {
+          var q = particles[i];
+          if (q.released) continue;
+          var qx = q.x - surge.ox;
+          var qy = (q.y - surge.oy) / RATIO;
+          if (qx * qx + qy * qy <= surge.r * surge.r) {
+            q.released = true;
+            var qd = Math.sqrt(qx * qx + qy * qy) || 1;
+            var kick = 24 + Math.random() * 28;
+            q.vx = (qx / qd) * kick + (Math.random() - 0.5) * 8;
+            q.vy = (qy * RATIO / qd) * kick * 0.7 + (Math.random() - 0.5) * 6;
+          }
+        }
+
+        // what the wave hasn't reached is still, for the moment, a word
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, W, H);
+        ctx.ellipse(surge.ox, surge.oy, surge.r, surge.r * RATIO, 0, 0, Math.PI * 2);
+        ctx.clip("evenodd");
+        drawWord(1);
+        ctx.restore();
+
+        // the wave itself, with two older rings trailing it
+        var prog = Math.min(surge.r / surge.need, 1);
+        for (var w = 0; w < 3; w++) {
+          var wr = surge.r - w * 22;
+          if (wr <= 4) continue;
+          ctx.strokeStyle = rgba(colors.glass, (0.3 - w * 0.09) * (1 - prog * 0.5));
+          ctx.lineWidth = w === 0 ? 1.4 : 1;
+          ctx.beginPath();
+          ctx.ellipse(surge.ox, surge.oy, wr, wr * RATIO, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        if (surge.r >= surge.need) {
+          var k0 = (surge.r - 20) / (W * 0.35);
+          if (k0 < 1) ripples.push({ x: surge.ox, y: surge.oy, age: k0 * 1.8, ttl: 1.8 });
+          surge = null;
+          current = null;
+          idleAt = now + 9000 + Math.random() * 6000;
+        }
       }
     } else if (particles.length === 0 && now >= idleAt) {
       // left alone, the pool thinks its own thoughts
@@ -241,6 +319,7 @@
     var text = input.value.trim();
     if (!text) return;
     particles.length = 0;
+    surge = null;
     offer(text, 1.5);
     input.value = "";
   });
