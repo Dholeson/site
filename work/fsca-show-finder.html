@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FSCA Show Finder / dhole.dev</title>
+<meta name="description" content="A calendar and map of upcoming AKC dog shows that tells you when a breed is actually in the ring. I built it as a volunteer for the Finnish Spitz Club of America.">
+<link rel="canonical" href="https://dhole.dev/work/fsca-show-finder">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dhole.dev">
+<meta property="og:url" content="https://dhole.dev/work/fsca-show-finder">
+<meta property="og:title" content="FSCA Show Finder / dhole.dev">
+<meta property="og:description" content="A calendar and map of upcoming AKC dog shows that tells you when a breed is actually in the ring. I built it as a volunteer for the Finnish Spitz Club of America.">
+<meta property="og:image" content="https://dhole.dev/assets/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<div class="frame">
+<nav class="topline" aria-label="Site"><a class="home" href="/">dhole.dev</a><a href="/#projects">All projects</a></nav>
+<main class="work">
+<header class="work-head">
+<h1>FSCA Show Finder</h1>
+<p class="lede">A calendar and map of upcoming AKC dog shows that tells you when a breed is actually in the ring. I built it as a volunteer for the Finnish Spitz Club of America.</p>
+<p class="actions"><a class="button" href="https://finnishspitzclub.github.io/fsca-events/">Open it</a>
+<a href="https://finnishspitz.org/events">On finnishspitz.org</a></p>
+</header>
+
+<div class="work-grid">
+<aside>
+<dl class="facts">
+<div><dt>Role</dt><dd>Volunteer for the Finnish Spitz Club of America. I owned the scope, the data quality and the rollout; AI coding agents wrote most of the code.</dd></div>
+<div><dt>For</dt><dd>Club members, exhibitors, and anyone who wants to see the breed in person.</dd></div>
+<div><dt>Status</dt><dd>Live, refreshes itself twice a day</dd></div>
+<div><dt>Type</dt><dd>Volunteer work, 2026</dd></div>
+<div><dt>Built with</dt><dd>Python, pdfplumber, SQLite, GitHub Actions, Cloudflare Workers</dd></div>
+</dl>
+</aside>
+<div class="work-body">
+<section>
+<h2>The problem</h2>
+<p>To see a Finnish Spitz in person, or to show one, you had to search AKC&#39;s event listings and then open each show&#39;s judging program, a PDF, to find out when the breed would be in the ring. That&#39;s a lot of digging before you even know when to turn up.</p>
+</section>
+<section>
+<h2>What I built</h2>
+<ul>
+<li>A calendar, map and grid of upcoming shows, with judges, fees, entry details and calendar export for each one.</li>
+<li>A day-of panel with the breed&#39;s ring, start time, judge, entry count and how many dogs are ahead.</li>
+<li>Printable ring cards, and a breed picker that works for any AKC breed.</li>
+<li>It refreshes twice a day and is embedded on the club&#39;s own website. Nobody has to maintain it.</li>
+</ul>
+</section>
+<section>
+<h2>Decisions</h2>
+<h3>Hiding a time that might be wrong</h3>
+<p>Ring times come from PDFs laid out by eight different printers, so a parsing mistake was the biggest threat to anyone trusting the site. Each parser is checked against the index printed in the program itself (up to 524 of 524 entries matched), and a time that disagrees with that index is hidden instead of shown.</p>
+<h3>Loading breeds on demand</h3>
+<p>Pre-loading every breed would have meant about 50 times more requests to AKC. I went with on-demand loading behind a 24-hour cache, and later roughly halved the server time per request to stay inside the free plan&#39;s limits.</p>
+<h3>Fixing the cause of one bad start time</h3>
+<p>A user reported a show listed with the wrong 9 AM start. I had the underlying cause fixed and all 274 programs checked again, which corrected the times on 9 days of shows.</p>
+</section>
+
+<section>
+<h2>Where it stands</h2>
+<p>Live on the club&#39;s website and refreshing itself twice a day.</p>
+</section>
+
+</div>
+</div>
+</main>
+<nav class="pager" aria-label="More projects">
+<a href="/work/chiptune"><span class="quiet">Previous</span> Chiptune sequencer</a>
+<a href="/work/discover-cleaner"><span class="quiet">Next</span> Discover Cleaner</a>
+</nav>
+<footer class="endline"><a href="/">dhole.dev</a>
+<a href="/8192/">8192 Tokens</a>
+<a href="https://store.dhole.dev">Store</a>
+<a href="https://github.com/Dholeson">GitHub</a></footer>
+</div>
+</body>
+</html>

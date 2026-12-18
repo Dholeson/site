@@ -1,2 +1,2 @@
-import { mountChrome } from "../chrome.js";
-mountChrome("cart");
+import { mountCartBadge } from "../cart.js";
+mountCartBadge();

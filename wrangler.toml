@@ -17,6 +17,10 @@ pages_build_output_dir = "."
 [vars]
 SITE_URL = "https://dhole.dev"
 
+# The store's own address (a custom domain on this same Pages project; see
+# functions/_middleware.js). Stripe sends buyers back here after checkout.
+STORE_URL = "https://store.dhole.dev"
+
 # Comma-separated ISO country codes you are willing to ship to.
 SHIP_TO_COUNTRIES = "US"
 

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSRS skills rebuild / dhole.dev</title>
+<meta name="description" content="Twelve Old School RuneScape skills built on an open-source server emulator by AI coding agents working in parallel, with me as lead and tester.">
+<link rel="canonical" href="https://dhole.dev/work/osrs-skills">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dhole.dev">
+<meta property="og:url" content="https://dhole.dev/work/osrs-skills">
+<meta property="og:title" content="OSRS skills rebuild / dhole.dev">
+<meta property="og:description" content="Twelve Old School RuneScape skills built on an open-source server emulator by AI coding agents working in parallel, with me as lead and tester.">
+<meta property="og:image" content="https://dhole.dev/assets/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<div class="frame">
+<nav class="topline" aria-label="Site"><a class="home" href="/">dhole.dev</a><a href="/#projects">All projects</a></nav>
+<main class="work">
+<header class="work-head">
+<h1>OSRS skills rebuild</h1>
+<p class="lede">Twelve Old School RuneScape skills built on an open-source server emulator by AI coding agents working in parallel, with me as lead and tester.</p>
+
+</header>
+
+<div class="work-grid">
+<aside>
+<dl class="facts">
+<div><dt>Role</dt><dd>Lead: direction, playtesting and debugging. The code was written by AI coding agents working in parallel.</dd></div>
+<div><dt>For</dt><dd>Me. It&#39;s a private sandbox for practising boss fights and skilling.</dd></div>
+<div><dt>Status</dt><dd>Paused at a milestone, 27 features verified</dd></div>
+<div><dt>Type</dt><dd>Games, 2026</dd></div>
+<div><dt>Built with</dt><dd>Kotlin, rsmod, RuneLite plugin</dd></div>
+</dl>
+</aside>
+<div class="work-body">
+<section>
+<h2>The problem</h2>
+<p>rsmod, the open-source OSRS server emulator, comes with the engine and none of the skills. A practice sandbox meant building all of that content, far more than one person could write by hand.</p>
+</section>
+<section>
+<h2>What I built</h2>
+<ul>
+<li>Twelve skills, from woodcutting and fishing up to the Draynor rooftop agility course.</li>
+<li>Equipment requirements, drop tables, NPC aggression, and test commands that set up any scenario in seconds.</li>
+<li>A way of running agents in parallel: each in its own workspace under a written protocol, with a live board tracking every feature from built to verified.</li>
+<li>A plugin that shows the current test steps inside the game, so sign-off happens where the feature lives.</li>
+</ul>
+</section>
+<section>
+<h2>Decisions</h2>
+<h3>Running the agents like a team</h3>
+<p>Each agent worked in its own copy of the code under the same written rules, so they didn&#39;t overwrite each other, and a shared board showed where everything stood.</p>
+<h3>Signing off in the game</h3>
+<p>A feature was done when I&#39;d checked it in the game myself. 27 got there.</p>
+<h3>Finding bugs by playing</h3>
+<p>Playing turned up what the automated checks missed: fishing methods that had never worked, an XP table copied from the wrong source (level 99 came out as 73), and a character standing six feet above a wall. I reported the symptoms and traced the causes with the agents.</p>
+<h3>One source for the numbers</h3>
+<p>Success rates come from the community wiki&#39;s raw data, already in the format the engine uses, so there was no conversion step to get wrong.</p>
+</section>
+
+<section>
+<h2>Where it stands</h2>
+<p>Paused after the Draynor rooftop milestone, with 27 features verified in the game.</p>
+</section>
+<section>
+<h2>Next</h2>
+<p>Scoped and not built: the world map, potions, ranged and magic NPCs, and special attacks.</p>
+</section>
+<p class="note">A private, local experiment. Nothing is hosted or distributed and nothing connects to official servers. Built on the open-source rsmod emulator. Old School RuneScape belongs to Jagex, and this project isn&#39;t affiliated with them.</p>
+</div>
+</div>
+</main>
+<nav class="pager" aria-label="More projects">
+<a href="/work/halo-debrief"><span class="quiet">Previous</span> Debrief</a>
+<a href="/work/fsca-site"><span class="quiet">Next</span> finnishspitz.org</a>
+</nav>
+<footer class="endline"><a href="/">dhole.dev</a>
+<a href="/8192/">8192 Tokens</a>
+<a href="https://store.dhole.dev">Store</a>
+<a href="https://github.com/Dholeson">GitHub</a></footer>
+</div>
+</body>
+</html>

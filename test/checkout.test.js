@@ -123,23 +123,24 @@ test("drops undefined values rather than sending the string 'undefined'", () => 
 test("builds a session payload with server-side prices and absolute image URLs", () => {
   const { priced } = priceOrder([{ id: consoleItem.id, qty: 1 }]);
   const p = buildSessionPayload(priced, {
-    siteUrl: "https://dhole.dev/",
+    storeUrl: "https://store.dhole.dev/",
     currency: "usd",
     automaticTax: false,
     shipToCountries: ["US"]
   });
   assert.equal(p.line_items[0].price_data.unit_amount, consoleItem.priceCents);
   assert.equal(p.mode, "payment");
-  // Trailing slash on siteUrl must not produce a doubled slash.
-  assert.match(p.line_items[0].price_data.product_data.images[0], /^https:\/\/dhole\.dev\/assets\//);
-  assert.equal(p.success_url, "https://dhole.dev/order-complete.html?session_id={CHECKOUT_SESSION_ID}");
+  // Trailing slash on storeUrl must not produce a doubled slash.
+  assert.match(p.line_items[0].price_data.product_data.images[0], /^https:\/\/store\.dhole\.dev\/assets\//);
+  assert.equal(p.success_url, "https://store.dhole.dev/order-complete?session_id={CHECKOUT_SESSION_ID}");
+  assert.equal(p.cancel_url, "https://store.dhole.dev/checkout-cancelled");
   assert.equal(p.automatic_tax, undefined, "tax must stay off unless explicitly enabled");
 });
 
 test("enables automatic tax only when asked", () => {
   const { priced } = priceOrder([{ id: smallItem.id, qty: 1 }]);
   const p = buildSessionPayload(priced, {
-    siteUrl: "https://dhole.dev", currency: "usd", automaticTax: true, shipToCountries: ["US"]
+    storeUrl: "https://store.dhole.dev", currency: "usd", automaticTax: true, shipToCountries: ["US"]
   });
   assert.deepEqual(p.automatic_tax, { enabled: true });
 });
@@ -222,7 +223,7 @@ test("a bench order's session expires with its hold and names its units and pric
   const { priced } = priceOrder([{ id: "ro-0042", qty: 1 }, { id: "ro-0043", qty: 1 }, { id: smallItem.id, qty: 1 }],
     { bench: stock(benchUnit("ro-0042"), benchUnit("ro-0043", { product: { ...benchUnit("ro-0043").product, priceCents: 15000 } })), now: NOW });
   const p = buildSessionPayload(priced, {
-    siteUrl: "https://dhole.dev", currency: "usd", automaticTax: false, shipToCountries: ["US"],
+    storeUrl: "https://store.dhole.dev", currency: "usd", automaticTax: false, shipToCountries: ["US"],
     hold: { token: "hold_abc", expiresAt: 1795000000 }
   });
   assert.equal(p.expires_at, 1795000000);
@@ -232,14 +233,14 @@ test("a bench order's session expires with its hold and names its units and pric
   assert.equal(p.line_items[0].price_data.unit_amount, 22900);
   assert.equal(p.line_items[0].quantity, 1);
   // Stripe needs absolute image URLs.
-  assert.equal(p.line_items[0].price_data.product_data.images[0], `https://dhole.dev/api/store/img/${"a".repeat(64)}.jpg`);
-  assert.throws(() => buildSessionPayload(priced, { siteUrl: "https://dhole.dev", currency: "usd", shipToCountries: ["US"] }),
+  assert.equal(p.line_items[0].price_data.product_data.images[0], `https://store.dhole.dev/api/store/img/${"a".repeat(64)}.jpg`);
+  assert.throws(() => buildSessionPayload(priced, { storeUrl: "https://store.dhole.dev", currency: "usd", shipToCountries: ["US"] }),
     /needs a hold/);
 });
 
 test("a static-only order gets no expiry and no bench metadata", () => {
   const { priced } = priceOrder([{ id: smallItem.id, qty: 1 }]);
-  const p = buildSessionPayload(priced, { siteUrl: "https://dhole.dev", currency: "usd", shipToCountries: ["US"] });
+  const p = buildSessionPayload(priced, { storeUrl: "https://store.dhole.dev", currency: "usd", shipToCountries: ["US"] });
   assert.equal(p.expires_at, undefined);
   assert.deepEqual(Object.keys(p.metadata), ["order"]);
 });

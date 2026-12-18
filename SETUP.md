@@ -1,6 +1,6 @@
 # Setting up dhole.dev
 
-The site is built and tested. What is left needs **your** accounts — nobody else
+The site is built and tested. What is left needs **your** accounts: nobody else
 can create a Stripe account or change your DNS.
 
 Rough time: **45–60 minutes**, most of it waiting on Stripe verification.
@@ -10,20 +10,19 @@ Rough time: **45–60 minutes**, most of it waiting on Stripe verification.
 ## What is here
 
 ```
-index.html            Homepage — sends people to either half
-projects.html         Project index
-projects/             The playable demos (one .html + .js each)
-store.html            Storefront
-product.html          Product detail
-cart.html             Cart
-log.html              Build log
+index.html            Front page: every project and 8192 edition (generated)
+work/                 One page per project (generated from data/work.js)
+data/work.js          Project content: run `npm run build:pages` after editing
+projects/             The demos that run in the browser
+8192/                 8192 Tokens
+store/                The store's pages, served at store.dhole.dev
 data/products.js      Hand-made catalogue: prices, stock, copy
-data/projects.js      Project list
+functions/_middleware.js  Serves store.dhole.dev; old store links move there
 functions/api/        Checkout, the bench API, the public store API and the
                       Stripe webhook, as Cloudflare Pages Functions
 lib/                  Order pricing, live bench stock (D1), Stripe signatures
-migrations/           D1 tables: league-ify's (0001) and the store's (1001)
-test/                 Tests for the money path and the live bench stock
+migrations/           D1 tables: league-ify's (0001) and the site's own (1001+)
+test/                 Money path, live bench stock, store routing, house style
 ```
 
 ---
@@ -65,6 +64,15 @@ adds up.
 
 In the Cloudflare dashboard: **Workers & Pages → dhole-dev → Custom domains →
 Set up a custom domain** → `dhole.dev`. Repeat for `www.dhole.dev` if you want it.
+
+Then add **`store.dhole.dev`** the same way (done on 2026-12-18; if you ever
+add a domain through the API instead, also create its proxied CNAME to
+`dhole-dev.pages.dev`, which the dashboard does for you). The store is served from that
+host by `functions/_middleware.js`, and every old store address on dhole.dev
+(`/store`, `/product?id=`, `/cart`, …) now answers with a 301 to it, so add
+this domain **before** the redesign reaches production. Without it, links to
+the store lead to a name that doesn't resolve. `STORE_URL` in `wrangler.toml`
+is where those redirects and Stripe's return links point.
 
 Because Cloudflare already hosts your DNS, it creates the records itself — you
 do not hand-edit anything.
@@ -125,11 +133,11 @@ full order and check:
 
 - the totals on the Stripe page match the cart
 - shipping is $18.00 with a console in the order, $6.00 for accessories only
-- you land on `/order-complete.html` and the cart is now empty
+- you land on `store.dhole.dev/order-complete` and the cart is now empty
 - the payment shows up in your Stripe dashboard
 
 Also press Back on the Stripe page once and confirm you land on
-`/checkout-cancelled.html` **with the cart still intact**.
+`store.dhole.dev/checkout-cancelled` **with the cart still intact**.
 
 Once the bench is connected ("Live bench stock" below), run one more order
 with a bench unit in it. After paying, the unit disappears from the store and
@@ -318,19 +326,18 @@ is sitting in someone's old cart.
 
 ### Branding
 
-The favicon and the link-preview card live in `assets/brand/`. The preview card
-(`og.png`, 1200x630) is what shows up when someone pastes a dhole.dev link into
-a chat or a post — worth regenerating if you change the tagline. It was rendered
-from a plain HTML page, so it can be rebuilt the same way rather than opening a
-design tool.
+The favicon and the link-preview cards live in `assets/brand/`. The cards
+(`og.png` for the site, `og-store.png` for the store, both 1200x630) are what
+show up when someone pastes a link into a chat or a post. They were rendered
+from a plain HTML page in the site's own font, so they can be rebuilt the same
+way rather than opening a design tool.
 
 ### Add a project
 
-1. Drop `projects/my-thing.html` and `projects/my-thing.js` in.
-2. Add an entry to `data/projects.js` pointing `demo` at the page.
-
-It appears on both the projects index and the homepage. Anything without a
-`demo` is listed as write-up only rather than looking clickable.
+1. Add a block to `data/work.js` (the comment at the top lists the fields).
+   If it runs in the browser, put it in `projects/` and point `see` at it.
+2. `npm run build:pages`, then commit the regenerated `index.html`,
+   `sitemap.xml` and `work/`.
 
 ### Local preview
 

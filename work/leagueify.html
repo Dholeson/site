@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leagueify / dhole.dev</title>
+<meta name="description" content="A practice tracker for ranked League of Legends: pick what you&#39;re working on, and see whether it&#39;s getting better over your matches.">
+<link rel="canonical" href="https://dhole.dev/work/leagueify">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dhole.dev">
+<meta property="og:url" content="https://dhole.dev/work/leagueify">
+<meta property="og:title" content="Leagueify / dhole.dev">
+<meta property="og:description" content="A practice tracker for ranked League of Legends: pick what you&#39;re working on, and see whether it&#39;s getting better over your matches.">
+<meta property="og:image" content="https://dhole.dev/assets/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<div class="frame">
+<nav class="topline" aria-label="Site"><a class="home" href="/">dhole.dev</a><a href="/#projects">All projects</a></nav>
+<main class="work">
+<header class="work-head">
+<h1>Leagueify</h1>
+<p class="lede">A practice tracker for ranked League of Legends: pick what you&#39;re working on, and see whether it&#39;s getting better over your matches.</p>
+
+</header>
+
+<div class="work-grid">
+<aside>
+<dl class="facts">
+<div><dt>Role</dt><dd>Solo: product design and direction. AI coding agents wrote most of the code.</dd></div>
+<div><dt>For</dt><dd>Ranked League players who want to improve on purpose, starting with me.</dd></div>
+<div><dt>Status</dt><dd>Working, partway through a move to the cloud</dd></div>
+<div><dt>Type</dt><dd>Web apps, 2026</dd></div>
+<div><dt>Built with</dt><dd>TypeScript, React, Riot API, Claude API, Cloudflare D1</dd></div>
+</dl>
+</aside>
+<div class="work-body">
+<section>
+<h2>The problem</h2>
+<p>Ranked League tells you whether you won. It doesn&#39;t tell you what to practise, or whether the thing you&#39;re practising is improving.</p>
+</section>
+<section>
+<h2>What I built</h2>
+<ul>
+<li>A campaign that tracks what you&#39;re working on and measures it across your matches.</li>
+<li>Match history from Riot&#39;s official API, plus live data from the game client while you play.</li>
+<li>A coach that turns your own match history into specific advice, using the Claude API.</li>
+</ul>
+</section>
+<section>
+<h2>Decisions</h2>
+<h3>Starting from a goal</h3>
+<p>Getting better needs something to aim at and a way to measure it over time, so the app starts with the goal and the stats hang off it.</p>
+<h3>Moving to the cloud without a rewrite</h3>
+<p>The move meant changing how everything is stored. I had the storage put behind a single adapter, so none of the app&#39;s roughly 55 endpoints had to change.</p>
+<h3>Checking that nothing was lost</h3>
+<p>22 tests run the old and new storage side by side, and all 1,523 stored matches come back identical.</p>
+</section>
+
+<section>
+<h2>Where it stands</h2>
+<p>Phase 1 of 5 of the cloud move is done and tested.</p>
+</section>
+<section>
+<h2>Next</h2>
+<p>Open question: the live in-game features can only run on the player&#39;s own PC, so the cloud version either needs a small local companion or ships without them.</p>
+</section>
+
+</div>
+</div>
+</main>
+<nav class="pager" aria-label="More projects">
+<a href="/work/fsca-site"><span class="quiet">Previous</span> finnishspitz.org</a>
+<a href="/work/darkroom"><span class="quiet">Next</span> Darkroom</a>
+</nav>
+<footer class="endline"><a href="/">dhole.dev</a>
+<a href="/8192/">8192 Tokens</a>
+<a href="https://store.dhole.dev">Store</a>
+<a href="https://github.com/Dholeson">GitHub</a></footer>
+</div>
+</body>
+</html>

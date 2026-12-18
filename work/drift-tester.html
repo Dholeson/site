@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controller drift tester / dhole.dev</title>
+<meta name="description" content="Plug in a gamepad and get a measured number for how far its sticks wander when you let go.">
+<link rel="canonical" href="https://dhole.dev/work/drift-tester">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dhole.dev">
+<meta property="og:url" content="https://dhole.dev/work/drift-tester">
+<meta property="og:title" content="Controller drift tester / dhole.dev">
+<meta property="og:description" content="Plug in a gamepad and get a measured number for how far its sticks wander when you let go.">
+<meta property="og:image" content="https://dhole.dev/assets/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<div class="frame">
+<nav class="topline" aria-label="Site"><a class="home" href="/">dhole.dev</a><a href="/#projects">All projects</a></nav>
+<main class="work">
+<header class="work-head">
+<h1>Controller drift tester</h1>
+<p class="lede">Plug in a gamepad and get a measured number for how far its sticks wander when you let go.</p>
+<p class="actions"><a class="button" href="/projects/drift-tester">Use it</a></p>
+</header>
+
+<div class="work-grid">
+<aside>
+<dl class="facts">
+<div><dt>Role</dt><dd>Solo: concept, direction and testing. AI coding agents wrote most of the code.</dd></div>
+<div><dt>For</dt><dd>Me as a seller, and buyers who want to know what they&#39;re getting.</dd></div>
+<div><dt>Status</dt><dd>Live</dd></div>
+<div><dt>Type</dt><dd>Tools, 2026</dd></div>
+<div><dt>Built with</dt><dd>Gamepad API, Canvas, No dependencies</dd></div>
+</dl>
+</aside>
+<div class="work-body">
+<section>
+<h2>The problem</h2>
+<p>Used controllers get sold as &quot;no drift&quot; because someone wiggled the stick and shrugged. I wanted a number I could put in a listing.</p>
+</section>
+<section>
+<h2>What I built</h2>
+<ul>
+<li>A live view of both sticks.</li>
+<li>A two-second rest test: let go of the sticks and it measures how far off centre they sit and how much they jitter, then compares that with a typical in-game dead zone.</li>
+</ul>
+</section>
+<section>
+<h2>Decisions</h2>
+<h3>The same test for every controller</h3>
+<p>A measured resting offset is something a buyer can check, and every controller gets exactly the same test.</p>
+</section>
+
+<section>
+<h2>Where it stands</h2>
+<p>Every controller in the store is checked with it first.</p>
+</section>
+
+<p class="note">Needs a controller plugged in.</p>
+</div>
+</div>
+</main>
+<nav class="pager" aria-label="More projects">
+<a href="/work/shop"><span class="quiet">Previous</span> The store</a>
+<a href="/work/chiptune"><span class="quiet">Next</span> Chiptune sequencer</a>
+</nav>
+<footer class="endline"><a href="/">dhole.dev</a>
+<a href="/8192/">8192 Tokens</a>
+<a href="https://store.dhole.dev">Store</a>
+<a href="https://github.com/Dholeson">GitHub</a></footer>
+</div>
+</body>
+</html>

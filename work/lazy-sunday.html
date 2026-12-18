@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lazy Sunday / dhole.dev</title>
+<meta name="description" content="Modded Minecraft for a group of friends, set up so that pressing Play on a web page drops you straight into the server with the right mods.">
+<link rel="canonical" href="https://dhole.dev/work/lazy-sunday">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dhole.dev">
+<meta property="og:url" content="https://dhole.dev/work/lazy-sunday">
+<meta property="og:title" content="Lazy Sunday / dhole.dev">
+<meta property="og:description" content="Modded Minecraft for a group of friends, set up so that pressing Play on a web page drops you straight into the server with the right mods.">
+<meta property="og:image" content="https://dhole.dev/assets/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<div class="frame">
+<nav class="topline" aria-label="Site"><a class="home" href="/">dhole.dev</a><a href="/#projects">All projects</a></nav>
+<main class="work">
+<header class="work-head">
+<h1>Lazy Sunday</h1>
+<p class="lede">Modded Minecraft for a group of friends, set up so that pressing Play on a web page drops you straight into the server with the right mods.</p>
+<p class="actions"><a class="button" href="/minecraft">See the page</a></p>
+</header>
+
+<div class="work-grid">
+<aside>
+<dl class="facts">
+<div><dt>Role</dt><dd>Solo: design, direction, testing and hosting. AI coding agents wrote most of the code.</dd></div>
+<div><dt>For</dt><dd>My friends, including one who&#39;s new to Minecraft and happy to install an app but not much past that.</dd></div>
+<div><dt>Status</dt><dd>Live</dd></div>
+<div><dt>Type</dt><dd>Tools, 2026</dd></div>
+<div><dt>Built with</dt><dd>C#, PowerShell, Cloudflare Workers, Prism Launcher, Modrinth</dd></div>
+</dl>
+</aside>
+<div class="work-body">
+<section>
+<h2>The problem</h2>
+<p>Modded Minecraft usually means installing a launcher and Java, keeping a mod list in sync by hand, and typing in a server address. Each of those can lose a new player before they ever join, and the friend I built it for is the least technical person in the group.</p>
+</section>
+<section>
+<h2>What I built</h2>
+<ul>
+<li>A one-time Windows installer. After that, pressing Play on the web page launches the game and joins the right server.</li>
+<li>The app, the launcher and that world&#39;s mods update themselves on every launch.</li>
+<li>A pack for Mac, Linux and Steam Deck players that keeps itself up to date too.</li>
+<li>On my side, one step builds every download and the web page&#39;s world cards, so adding a world is a single change.</li>
+</ul>
+</section>
+<section>
+<h2>Decisions</h2>
+<h3>Building for the least technical player</h3>
+<p>The bar was no terminal and no manual updates, ever. The official launcher can&#39;t join a server directly, so the installer runs a hidden launcher of its own.</p>
+<h3>Installing without admin rights</h3>
+<p>It installs without admin rights and never touches the player&#39;s normal Minecraft setup, so trying it costs nothing and uninstalling is clean.</p>
+<h3>Running it as its own service</h3>
+<p>The /minecraft page runs separately from the rest of dhole.dev, so changing a world can&#39;t break anything else here.</p>
+<h3>Rehearsing on a test server</h3>
+<p>Everything ran end to end on a separate test server first, and going live backs up the world before it changes anything.</p>
+</section>
+
+<section>
+<h2>Where it stands</h2>
+<p>Live, after a full run-through on the test world.</p>
+</section>
+<section>
+<h2>Next</h2>
+<p>More worlds, and starting a world on demand when someone tries to join. Known gap: the installer isn&#39;t code-signed yet, so Windows shows a warning the first time it runs.</p>
+</section>
+
+</div>
+</div>
+</main>
+<nav class="pager" aria-label="More projects">
+<a href="/work/discover-cleaner"><span class="quiet">Previous</span> Discover Cleaner</a>
+<a href="/work/halo-debrief"><span class="quiet">Next</span> Debrief</a>
+</nav>
+<footer class="endline"><a href="/">dhole.dev</a>
+<a href="/8192/">8192 Tokens</a>
+<a href="https://store.dhole.dev">Store</a>
+<a href="https://github.com/Dholeson">GitHub</a></footer>
+</div>
+</body>
+</html>

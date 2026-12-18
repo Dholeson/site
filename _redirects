@@ -1,6 +1,18 @@
-/archive.html    /log.html         301
-/weeks.html      /log.html         301
-/admin.html      /log.html         301
-/shop            /store.html       301
-/shop/*          /store.html       301
-/projects/       /projects.html    301
+# Retired addresses. Projects and portfolio became one list on the front page,
+# with a page per project under /work/. The store's old addresses are handled
+# in functions/_middleware.js instead: Pages doesn't apply this file to paths
+# a Function serves.
+/projects                          /                         301
+/projects/                         /                         301
+/projects.html                     /                         301
+/portfolio                         /                         301
+/portfolio.html                    /                         301
+/projects/discover-cleaner         /work/discover-cleaner    301
+/projects/discover-cleaner.html    /work/discover-cleaner    301
+/work                              /                         301
+/work/                             /                         301
+/log                               /                         301
+/log.html                          /                         301
+/archive.html                      /                         301
+/weeks.html                        /                         301
+/admin.html                        /                         301

@@ -1,10 +1,5 @@
-// Controller Drift Tester
-//
-// Reads the Gamepad API and plots both analogue sticks live. The useful part
-// is not the pretty dot -- it is the rest measurement: let go of the sticks,
-// hit "Measure rest", and it samples for two seconds to report how far from
-// centre the stick actually sits and how much it jitters. That is a number you
-// can put in a listing.
+// Controller drift tester: plots both sticks live, and "Measure rest" samples
+// them for two seconds to report the resting offset and the jitter.
 
 const DEADZONE = 0.08;      // below this, most games ignore the stick entirely
 const TRAIL_MAX = 90;
@@ -80,7 +75,7 @@ function loop() {
   if (!pad) {
     els.status.textContent = "Waiting for a controller";
     els.status.className = "status low";
-    els["pad-name"].textContent = "Plug one in, then press any button on it — browsers hide gamepads until you do.";
+    els["pad-name"].textContent = "Plug one in, then press any button on it. Browsers hide gamepads until you do.";
     els["measure-btn"].disabled = true;
     els.canvases.forEach((cv, i) => draw(cv, 0, 0, i));
   } else {
@@ -107,12 +102,15 @@ function loop() {
       r.y.textContent = y.toFixed(3);
       r.mag.textContent = mag.toFixed(3);
       r.peak.textContent = state.peak[i].toFixed(3);
-      r.rest.textContent = state.rest[i] === null ? "—" : state.rest[i].offset.toFixed(3);
+      r.rest.textContent = state.rest[i] === null ? "-" : state.rest[i].offset.toFixed(3);
     }
   }
 
   requestAnimationFrame(loop);
 }
+
+// Colours come from the stylesheet, so the plot follows light and dark mode.
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 function draw(cv, x, y, idx) {
   const ctx = cv.getContext("2d");
@@ -123,7 +121,7 @@ function draw(cv, x, y, idx) {
   ctx.clearRect(0, 0, w, w);
 
   // Gate outline and crosshair
-  ctx.strokeStyle = "#2a3040";
+  ctx.strokeStyle = css("--rule");
   ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath();
@@ -132,14 +130,14 @@ function draw(cv, x, y, idx) {
   ctx.stroke();
 
   // Deadzone ring -- inside this, a game would read the stick as centred.
-  ctx.strokeStyle = "#3b4459";
+  ctx.strokeStyle = css("--ink-2");
   ctx.setLineDash([3, 4]);
   ctx.beginPath(); ctx.arc(c, c, r * DEADZONE * 4, 0, Math.PI * 2); ctx.stroke();
   ctx.setLineDash([]);
 
   // Trail, oldest faintest
   const trail = state.trails[idx];
-  ctx.strokeStyle = "#22d3ee";
+  ctx.strokeStyle = css("--ink");
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   trail.forEach(([tx, ty], i) => {
@@ -152,7 +150,7 @@ function draw(cv, x, y, idx) {
 
   // Current position
   const px = c + x * r, py = c + y * r;
-  ctx.fillStyle = Math.hypot(x, y) > DEADZONE ? "#a78bfa" : "#34d399";
+  ctx.fillStyle = Math.hypot(x, y) > DEADZONE ? css("--bad") : css("--ok");
   ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
 }
 
@@ -163,7 +161,7 @@ function measureRest() {
   if (!pad) return;
 
   state.sampling = true;
-  els.verdict.innerHTML = `<div class="notice info">Measuring — hands off the sticks…</div>`;
+  els.verdict.innerHTML = `<div class="notice info">Measuring. Hands off the sticks.</div>`;
 
   const samples = [[], []];
   const started = performance.now();
@@ -206,7 +204,7 @@ function renderVerdict() {
       <thead><tr><th>Stick</th><th>Rest offset</th><th>Jitter</th><th>Verdict</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <p class="dim" style="margin-top:.75rem">
+    <p class="stage-note" style="margin-top:.75rem">
       Rest offset is how far from centre the stick sits untouched. Jitter is the spread
       across the sample. Anything under ${DEADZONE} sits inside a typical game's deadzone
       and will not move your character on its own.

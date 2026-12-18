@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /cart
+Disallow: /order-complete
+Disallow: /checkout-cancelled
+Disallow: /api/
+
+Sitemap: https://store.dhole.dev/sitemap.xml

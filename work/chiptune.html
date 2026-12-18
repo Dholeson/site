@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chiptune sequencer / dhole.dev</title>
+<meta name="description" content="A six-track step sequencer where every sound is a plain oscillator built at runtime, with no samples and no audio library.">
+<link rel="canonical" href="https://dhole.dev/work/chiptune">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dhole.dev">
+<meta property="og:url" content="https://dhole.dev/work/chiptune">
+<meta property="og:title" content="Chiptune sequencer / dhole.dev">
+<meta property="og:description" content="A six-track step sequencer where every sound is a plain oscillator built at runtime, with no samples and no audio library.">
+<meta property="og:image" content="https://dhole.dev/assets/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<div class="frame">
+<nav class="topline" aria-label="Site"><a class="home" href="/">dhole.dev</a><a href="/#projects">All projects</a></nav>
+<main class="work">
+<header class="work-head">
+<h1>Chiptune sequencer</h1>
+<p class="lede">A six-track step sequencer where every sound is a plain oscillator built at runtime, with no samples and no audio library.</p>
+<p class="actions"><a class="button" href="/projects/chiptune">Play it</a></p>
+</header>
+
+<div class="work-grid">
+<aside>
+<dl class="facts">
+<div><dt>Role</dt><dd>Solo: concept and direction. AI coding agents wrote most of the code.</dd></div>
+<div><dt>Status</dt><dd>Live</dd></div>
+<div><dt>Type</dt><dd>Tools, 2026</dd></div>
+<div><dt>Built with</dt><dd>Web Audio API, No dependencies</dd></div>
+</dl>
+</aside>
+<div class="work-body">
+<section>
+<h2>The problem</h2>
+<p>Make retro-console-style music in the browser from nothing but basic sound waves.</p>
+</section>
+<section>
+<h2>What I built</h2>
+<ul>
+<li>A 16-step grid across six tracks, with adjustable tempo, waveform and volume.</li>
+</ul>
+</section>
+<section>
+<h2>Decisions</h2>
+<h3>Scheduling on the audio clock</h3>
+<p>Browser timers aren&#39;t precise enough for music, and a beat driven by one drifts audibly. Notes are scheduled ahead on the audio system&#39;s own clock instead, which is sample-accurate.</p>
+</section>
+
+<section>
+<h2>Where it stands</h2>
+<p>Live and playable.</p>
+</section>
+
+<p class="note">Turn your sound on.</p>
+</div>
+</div>
+</main>
+<nav class="pager" aria-label="More projects">
+<a href="/work/drift-tester"><span class="quiet">Previous</span> Controller drift tester</a>
+<a href="/work/fsca-show-finder"><span class="quiet">Next</span> FSCA Show Finder</a>
+</nav>
+<footer class="endline"><a href="/">dhole.dev</a>
+<a href="/8192/">8192 Tokens</a>
+<a href="https://store.dhole.dev">Store</a>
+<a href="https://github.com/Dholeson">GitHub</a></footer>
+</div>
+</body>
+</html>

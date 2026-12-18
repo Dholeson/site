@@ -1,5 +1,13 @@
 {
   "version": 1,
-  "include": ["/api/*", "/u/*"],
+  "include": [
+    "/api/*", "/u/*",
+    "/", "/robots.txt", "/sitemap.xml",
+    "/store", "/store/*", "/store.html", "/shop", "/shop/*",
+    "/product", "/product.html", "/cart", "/cart.html",
+    "/order-complete", "/order-complete.html",
+    "/checkout-cancelled", "/checkout-cancelled.html",
+    "/case", "/case.html"
+  ],
   "exclude": []
 }
