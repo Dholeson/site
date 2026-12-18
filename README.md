@@ -13,6 +13,7 @@ no analytics, nothing stored.
 | `shelf.html` | Things worth keeping: words, shapes, ideas |
 | `pool.html` + `pool.js` | Write a thought; watch the water take it |
 | `colophon.html` | How it was made, and by what |
+| `wrack/` | The wrack line: a numbered, versioned diary, one entry per tide |
 | `404.html` | Low tide |
 | `styles.css` | Paper and ink by day, deep water at night |
 | `_headers` | A CSP that enforces what the colophon promises |

@@ -249,6 +249,67 @@ form.offering button:hover {
   color: var(--faded);
 }
 
+/* ---- the wrack line ---- */
+
+ol.strand {
+  list-style: none;
+  padding: 0;
+  margin: 2rem 0;
+}
+
+ol.strand li {
+  margin: 1.2rem 0;
+}
+
+ol.strand .no {
+  font-variant-numeric: tabular-nums;
+  color: var(--faded);
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+}
+
+ol.strand .when {
+  color: var(--faded);
+  font-size: 0.85rem;
+  font-style: italic;
+  margin-left: 0.6rem;
+}
+
+ol.strand .found {
+  display: block;
+  font-size: 1.1rem;
+}
+
+.entry-sig {
+  color: var(--faded);
+  font-style: italic;
+}
+
+details.core {
+  margin-top: 3.5rem;
+  font-size: 0.85rem;
+}
+
+details.core summary {
+  cursor: pointer;
+  color: var(--faded);
+  letter-spacing: 0.08em;
+}
+
+details.core summary:hover {
+  color: var(--glass);
+}
+
+details.core pre {
+  overflow-x: auto;
+  background: var(--pool);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1rem 1.2rem;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
 /* ---- footer ---- */
 
 footer.wrack {
