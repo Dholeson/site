@@ -24,6 +24,16 @@ reopens or re-counts a shipped edition.
   than which ruler.
 - **8,192 is a ceiling, not a target.** A tight 3k edition is a flex.
 
+## Data is free, code is paid
+
+An edition may read same-origin data at runtime from `8192/data/<edition>/`:
+JSON or plain text that the app *consumes*, like a journal's pages or a
+game's mission list. Data sits outside every budget and may grow after
+sealing, the way a journal app doesn't cost more per page. Anything that
+*runs* is code and counts: the edition's own logic, and any server code,
+which belongs in the kit like any other module. An edition must still work
+when its data is missing or fails to load.
+
 ## The shell (free)
 
 The hub, the token viewer, the badge bar (`/8192/shell.js`) and their styles
@@ -87,3 +97,5 @@ The kit is a free dev kit that grows out of the editions: `8192/kit/`.
 - **v2** (2026-12-18): kit modules import each other by relative path and
   touch no DOM at load, so they run in Node. #001 Spite tuned its bot by
   simulating thousands of games in Node against its own kit modules.
+  Also: data is free, code is paid (`8192/data/`). #001 Spite's mission pool
+  is data, so new missions can be added without resealing.

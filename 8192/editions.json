@@ -6,7 +6,7 @@
   "blurb": "A two-minute falling-block duel against a bot that climbs the ladder with you. Clear lines, send garbage, earn coins.",
   "counter": "o200k_base",
   "budget": 8192,
-  "own": 5286,
+  "own": 6235,
   "inherited": 0,
   "introduces": [
    "bag@1",
@@ -16,6 +16,6 @@
   ],
   "uses": [],
   "date": "2026-12-18",
-  "rules": 1
+  "rules": 2
  }
 ]

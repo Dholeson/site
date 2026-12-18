@@ -12,7 +12,9 @@ const STYLES = [["Flat", 0], ["Bevel", 50], ["Hollow", 80], ["Orb", 110]];
 const ACH = { quad: "Clear 4 lines at once", b2b: "Back-to-back 4-line clears", combo: "5 clears in a row",
   win: "Win a match", clutch: "Win with 10+ garbage waiting", fast: "KO in under 60s",
   flood: "Send 20+ lines in one match", lv10: "Reach level 10" };
-const S = load(K, { r: 850, coins: 0, own: ["Dusk", "Flat"], skin: 0, style: 0, ach: [] });
+const S = load(K, { r: 850, coins: 0, own: ["Dusk", "Flat"], skin: 0, style: 0, ach: [], mp: {}, lb: {} });
+let MIS = [];
+fetch("/8192/data/001-spite/missions.json").then(r => r.json()).then(m => { MIS = m; live || menu(); }).catch(() => {});
 const keys = {}, sum = a => a.reduce((x, y) => x + y, 0);
 let P, B, T, live = 0, botR, skill;
 
@@ -25,7 +27,7 @@ function ach(k) {
 }
 
 function player(bot) {
-  const p = { b: well(), next: bag(), hold: -1, combo: -1, b2b: 0, in: [], sent: 0, bot, lockT: 0, fallT: 0 };
+  const p = { b: well(), next: bag(), hold: -1, combo: -1, b2b: 0, in: [], sent: 0, lines: 0, quads: 0, b2bs: 0, c5: 0, bot, lockT: 0, fallT: 0 };
   p.q = [p.next(), p.next(), p.next()];
   spawn(p);
   return p;
@@ -47,7 +49,8 @@ function place(p) {
   if (n) {
     const quad = n == 4;
     let s = [0, 0, 1, 2, 4][n] + [0, 0, 1, 1, 2, 2, 3, 3, 4][Math.min(++p.combo, 8)] + (quad && p.b2b);
-    if (me) { quad && ach("quad"); quad && p.b2b && ach("b2b"); p.combo > 3 && ach("combo"); }
+    if (me) { quad && ach("quad"); quad && p.b2b && ach("b2b"); p.combo == 4 && ach("combo"); }
+    p.lines += n; p.quads += quad; p.b2bs += quad && p.b2b; p.c5 += p.combo == 4;
     p.b2b = quad; p.sent += s;
     while (s && p.in.length) { const c = Math.min(s, p.in[0]); s -= c; if (!(p.in[0] -= c)) p.in.shift(); }
     if (s) o.in.push(s);
@@ -91,8 +94,21 @@ function finish(s, ko) {
   S.coins += c;
   if (s == 1) { ach("win"); sum(P.in) > 9 && ach("clutch"); ko && T > 6e4 && ach("fast"); }
   P.sent > 19 && ach("flood"); level(S.r) > 9 && ach("lv10");
+  const won = s == 1, score = P.sent * 100 + won * (500 + ko * (T / 100 | 0));
+  const st = { play: 1, win: +won, ko: won * ko, fast: won * ko * (T > 6e4), clutch: won * (sum(P.in) > 9),
+    sent: P.sent, lines: P.lines, quads: P.quads, b2b: P.b2bs, combo: P.c5 };
+  const mp = {};
+  for (const m of missions()) {
+    const was = S.mp[m.key] || 0, now = mp[m.key] = was + (st[m.s] || 0);
+    if (was < m.n && now >= m.n) S.coins += m.c, toast(`✓ ${m.t} · +${m.c}¢`);
+  }
+  if (MIS.length) S.mp = mp;
+  for (const [k, id] of [["d", day()], ["m", day().slice(0, 7)], ["a", ""]]) {
+    const b = S.lb[k]?.[0] == id ? S.lb[k][1] : [];
+    S.lb[k] = [id, [...b, [score, day()]].sort((x, y) => y[0] - x[0]).slice(0, 5)];
+  }
   save(K, S);
-  menu(`${["Defeat", "Draw", "Victory"][s * 2]}${ko ? " by KO" : ""} · ${d < 0 ? "" : "+"}${d} rating · +${c}¢`);
+  menu(`${["Defeat", "Draw", "Victory"][s * 2]}${ko ? " by KO" : ""} · ${d < 0 ? "" : "+"}${d} rating · +${c}¢ · score ${score}`);
 }
 function step(p, dt) {
   if (p.bot) {
@@ -104,13 +120,27 @@ function step(p, dt) {
   else if ((p.lockT += dt) > 500) place(p);
 }
 
+// Missions come from a data file. A seeded pick from it gives everyone the same
+// 3 dailies and 2 weeklies; progress adds up across matches until the period rolls.
+const day = () => new Date().toLocaleDateString("sv");
+function pick(list, n, seed) {
+  let h = 7;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 2654435761);
+  return list.map((m, i) => [Math.imul(h ^ i, 2246822519) >>> 0, m]).sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]);
+}
+function missions() {
+  const w = "w" + Math.floor((Date.parse(day()) / 864e5 + 3) / 7);
+  return [...pick(MIS.filter(m => m.p == "d"), 3, day()), ...pick(MIS.filter(m => m.p == "w"), 2, w)]
+    .map(m => ({ ...m, key: (m.p == "d" ? day() : w) + m.id, t: m.t.replace("#", m.n) }));
+}
 function menu(msg = "Clear lines to send garbage. Outlast or outsend the bot in 2 minutes.") {
   const shop = (k, list) => list.map(([n, c], i) =>
     `<button data-${k}=${i}>${S[k] == i ? "▸ " : ""}${n}${S.own.includes(n) ? "" : ` · ${c}¢`}</button>`).join("");
   $("#m").innerHTML = `<h1>SPITE</h1><p>${msg}</p>
 <p>Level ${level(S.r)} <progress max=100 value=${xp(S.r)}></progress> rating ${S.r} · ${S.coins}¢</p>
-<button id=go>Fight</button><p><small>← → move · ↓ soft · space drop · ↑/X Z rotate · C hold · enter to fight</small></p>
+<button id=go>Fight</button>${missions().map(m => `<div class=ms><span>${m.p == "d" ? "Daily" : "Weekly"} · ${m.t}</span><b>${Math.min(m.n, S.mp[m.key] || 0)}/${m.n} · ${m.c}¢</b></div>`).join("")}<p><small>← → move · ↓ soft · space drop · ↑/X Z rotate · C hold · enter to fight</small></p>
 <h3>Boards</h3>${shop("skin", SKINS)}<h3>Pieces</h3>${shop("style", STYLES)}
+<h3>Best scores</h3><div class=lb>${["Today", "This month", "All time"].map((t, i) => `<ol><b>${t}</b>${(S.lb["dma"[i]]?.[1] || []).filter(() => i > 1 || S.lb["dma"[i]][0] == (i ? day().slice(0, 7) : day())).map(([v, d]) => `<li>${v} <small>${d.slice(5)}</small>`).join("")}</ol>`).join("")}</div>
 <h3>Achievements ${S.ach.length}/8</h3><ul>${Object.entries(ACH).map(([k, t]) => `<li class=${S.ach.includes(k) ? "y" : ""}>★ ${t}`).join("")}</ul>`;
   $("#m").hidden = false;
 }
