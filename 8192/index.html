@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>8192 Tokens — dhole.dev</title>
+  <meta name="description" content="Small, interesting things for the browser, each built in 8,192 tokens or fewer.">
+  <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/8192/shell.css">
+  <script type="module" src="/8192/hub.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="top">
+      <a href="/">← dhole.dev</a>
+      <span><a href="#rules">rules</a> · <a href="#kit">kit</a> · <a href="/8192/RULES.md">RULES.md</a></span>
+    </nav>
+
+    <header class="hero">
+      <h1>8192<small>tokens</small></h1>
+      <p>Small, interesting things for the browser, each built in <strong>8,192 tokens
+      or fewer</strong>. That's about one short story's worth of text, and nearly all of
+      it is machinery: on a typical page, only a few percent of the tokens are
+      words you ever read. Every edition shows its count, and you can
+      <strong>view the tokens</strong> themselves.</p>
+      <div class="facts" id="facts">
+        <div><b id="f-editions">0</b><span>editions</span></div>
+        <div><b id="f-tokens">0</b><span>tokens shipped</span></div>
+        <div><b id="f-left">—</b><span>tokens left on the table</span></div>
+        <div><b id="f-kit">0</b><span>kit modules</span></div>
+      </div>
+    </header>
+
+    <h2>Editions</h2>
+    <div class="grid" id="editions"></div>
+
+    <h2 id="kit">The kit</h2>
+    <p class="rules">A free dev kit that grows out of the editions. Whoever banks a
+    module pays for it; anyone after uses it for the cost of an import line.
+    A tweak is a new version, and costs only the tweak.</p>
+    <div id="kit-list"></div>
+
+    <h2 id="rules">The rules, short</h2>
+    <ul class="rules">
+      <li><b>The shipped files count</b>, not the tokens spent making them. Counted with <code>o200k_base</code>, every time.</li>
+      <li><b>8,192 is a ceiling, not a target.</b></li>
+      <li><b>Everything in the folder counts.</b> No images or fonts; make them in code. Nothing loaded off-site.</li>
+      <li><b>Shipped editions never change.</b> Fixes go in a later edition or a new kit version.</li>
+      <li><b>The rules can change</b> when an edition teaches us something. Each edition is judged by the rules it was built under.
+        The full text, with its changelog, is <a href="/8192/RULES.md">RULES.md</a>.</li>
+    </ul>
+
+    <footer>numbered, not dated · counted with o200k_base · the shell is outside every budget</footer>
+  </div>
+</body>
+</html>

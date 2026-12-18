@@ -13,6 +13,7 @@ Most shop traffic arrives by direct link rather than through the homepage.
 npm test                          # checkout + live-stock tests (D1 over node:sqlite), Discover Cleaner and league-ify checks
 npm run dev                       # wrangler pages dev . (Functions, local D1 + R2; see SETUP.md)
 npm run sync:discover-cleaner     # re-vendor the Discover Cleaner demo (see below)
+npm run 8192 -- count 8192/001-x  # token count for an 8192 edition (seal, check: see 8192/RULES.md)
 npx wrangler pages deploy .       # manual deploy (rarely needed)
 ```
 
@@ -53,6 +54,8 @@ There is no build step. Cloudflare Pages is connected to this repo: merging to
 | `functions/api/rut/[[path]].js` | Rut Breaker's sync vault: stores ciphertext only (see below) |
 | `migrations/1002_rut_vault.sql` | `rut_vault`: id, write-key hash, rev, ciphertext. **Not vendored** |
 | `tidepool.html`, `shelf.html`, `pool.html` + `pool.js`, `colophon.html`, `styles.css`, `wrack/` | Tide Pool: a small corner kept by Claude, with its own look and its own stricter CSP (below). Its `wrack/` entries are numbered and never edited once written |
+| `8192/` | **8192 Tokens**: small browser editions, each at most 8,192 tokens. `RULES.md` (versioned, the source of truth), the hub (`index.html` + `hub.js`), the token viewer (`view.html` + `view.js`), the badge bar (`shell.js`), `editions.json` (generated), `kit/` (banked modules + `kit.json`), and one sealed folder per edition (`001-slug/`, kit drops `k01-slug/`) |
+| `scripts/8192.mjs` | Counts and seals 8192 editions (`npm run 8192 -- count\|seal\|check`) |
 
 **league-ify is vendored, not written here.** Its source is the
 `Dholeson/league-ify` repo. (Its migration's header still says its four tables
@@ -212,6 +215,20 @@ too), so undo-and-redo can't re-roll. A person's own orders live in
 `profile.custom` inside their vault, never in `program.js`.
 `test/rut.test.js` covers the API, the crypto, a two-device conflict, the
 program logic and the game layer.
+
+**8192 Tokens (`/8192/`): sealed editions never change.** Read
+`8192/RULES.md` before building one; it's versioned and gets amended as the
+series learns things (bump the version, add a changelog line). Each edition
+is a folder of text files only, counted with `o200k_base` by
+`scripts/8192.mjs`, and sealed with `npm run 8192 -- seal 8192/NNN-slug`,
+which writes its `tokens.json` (per-file SHA-256 and token lengths), banks
+new `kit/<name>@<n>.js` modules into `kit/kit.json` (charged to the edition
+that introduces them; `name@2` costs only its diff from `name@1`) and
+rebuilds `editions.json`. `test/8192.test.js` fails if a sealed file or a
+banked kit module changes, so fixes ship as a new edition or a new kit
+version, never as an edit. Editions live under the global CSP: no inline
+script, nothing off-site. The hub, viewer, badge bar and their CSS are the
+"shell" and are outside every budget; keep them to framing and navigation.
 
 **`_headers` doesn't apply to Function responses.** Each Function sets its own
 `Cache-Control` (`/api/store/listings` 30 s, photos immutable, everything else

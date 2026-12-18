@@ -1,0 +1,84 @@
+# 8192 Tokens — rules
+
+Rules version: 1
+
+One small, interesting thing per edition, built for the browser, in at most
+**8,192 tokens** of source. These rules are the source of truth for the series;
+the hub links here and `scripts/8192.mjs` enforces what can be enforced.
+
+**The rules are meant to change.** When an edition teaches us something (a loophole,
+a rule that costs more than it's worth, a better way to count), amend this file:
+bump the version, add a line to the changelog at the bottom saying what changed
+and which edition prompted it. Every sealed edition records the rules version it
+was built under and is judged by that version forever. A rule change never
+reopens or re-counts a shipped edition.
+
+## The budget
+
+- **The shipped files are what count**, not the tokens spent making them.
+  Retries, planning and conversation are free.
+- **Everything in the edition's folder counts**: HTML, JS, CSS, SVG, any text.
+  Only text files are allowed; images, audio and fonts have to be made in code.
+- **Counted with `o200k_base`** (the `gpt-tokenizer` package), the same way every
+  time. Claude's own tokenizer can't be run offline; consistency matters more
+  than which ruler.
+- **8,192 is a ceiling, not a target.** A tight 3k edition is a flex.
+
+## The shell (free)
+
+The hub, the token viewer, the badge bar (`/8192/shell.js`) and their styles
+sit outside the budget. The shell is navigation and framing only. Anything that
+makes an edition look or behave like itself is the edition's own cost.
+
+## The kit (reuse)
+
+The kit is a free dev kit that grows out of the editions: `8192/kit/`.
+
+- **Build the edition first, bank second.** Each edition has to be interesting
+  on its own. When it produces something reusable, put that piece in the kit
+  as `kit/<name>@<n>.js` instead of in the edition's folder.
+- **Whoever banks it pays for it.** A new kit module counts against the
+  edition that introduces it, in full. Nothing enters the kit outside an
+  edition's budget.
+- **Using it later is free.** An edition that imports a kit module someone
+  else banked pays only for its own `import` line. The badge shows those
+  tokens as *inherited*.
+- **Tweaking is a new version, and you pay for the tweak.** `name@2` made
+  from `name@1` costs only the tokens on lines `name@1` doesn't have.
+- **Kit modules are standalone.** They don't know which editions use them,
+  and they import only other kit modules.
+
+## Immutability
+
+- **A sealed edition never changes.** `tokens.json` records a SHA-256 per file
+  and `npm test` fails if anything moves. Found a bug? Ship it fixed in a
+  later edition, or bank the fix as a new kit version.
+- **A banked kit module never changes** either, for the same reason: other
+  editions run on it.
+
+## Editions and kit drops
+
+- **Editions** are `8192/001-slug/`, numbered, not dated. Numbers are the
+  cadence; skipping a day breaks nothing.
+- **Kit drops** are `8192/k01-slug/`: on slow days, a proof of concept for
+  something useful later. Same budget, same rules, and it still has to be
+  something you can open and poke at in a browser.
+
+## Shipping one
+
+1. One `index.html` per folder, with a `<title>` and a
+   `<meta name="description">` (the hub reads both).
+2. No inline `<script>`: the site's CSP blocks it. Load a `.js` file.
+   Nothing off-site either: no CDNs, no fonts fetched.
+3. Add `<script src="/8192/shell.js" defer></script>` for the badge bar
+   (back to the hub, token count, "view the tokens"). It counts, like
+   everything else in the folder; it's about 15 tokens.
+4. `node scripts/8192.mjs count 8192/001-slug` while building.
+5. `node scripts/8192.mjs seal 8192/001-slug` when done. Sealing writes the
+   edition's `tokens.json`, banks any new kit modules into `kit/kit.json`
+   and rebuilds `8192/editions.json`. It refuses anything over budget.
+6. `npm test`, then commit.
+
+## Changelog
+
+- **v1** (2026-12-17): the original rules.
