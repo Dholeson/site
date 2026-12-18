@@ -298,6 +298,25 @@ test("a session holding nothing here never reaches Stripe; a bad id is a 400", a
   assert.equal(get.status, 405);
 });
 
+test("the session id is returned only when a hold is keyed by it", async () => {
+  await withStripe(undefined, async () => {
+    const env = makeEnv({ DB: undefined });
+    const r = await buy(env, [{ id: smallItem.id, qty: 1 }]);
+    assert.equal(r.status, 200);
+    assert.equal(r.json.session, null, "no hold, nothing to cancel");
+  });
+  const env = await listed("ro-0042");
+  // Keying the hold by the session fails: the unit stays held under its token.
+  const db = env.DB;
+  env.DB = { prepare(sql) { if (/SET reserved_session = \?1/.test(sql)) throw new Error("D1 hiccup"); return db.prepare(sql); }, batch: (...a) => db.batch(...a), raw: db.raw };
+  await withStripe(undefined, async () => {
+    const r = await buy(env, [{ id: "ro-0042", qty: 1 }]);
+    assert.equal(r.status, 200);
+    assert.equal(r.json.session, null, "an id that couldn't release anything isn't handed out");
+  });
+  assert.equal(row(env, "ro-0042").status, "reserved");
+});
+
 test("Stripe unreachable: 502 and the unit stays held until it lapses", async () => {
   const env = await listed("ro-0042");
   holdDirect(env, "ro-0042", SESSION, Date.now() + 20 * 60 * 1000);

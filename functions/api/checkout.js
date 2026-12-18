@@ -138,9 +138,15 @@ export async function onRequest({ request, env }) {
       return json({ error: "Payment provider rejected the order." }, 502);
     }
 
+    // The session id goes back to the browser only once the hold is keyed by
+    // it: that's what lets the store cancel this checkout if the buyer comes
+    // back without paying (functions/api/checkout/cancel.js). Without a hold
+    // there is nothing to cancel.
+    let cancellable = null;
     if (hold && typeof session.id === "string" && session.id.startsWith("cs_")) {
       try {
         await attachSession(env.DB, hold.token, session.id);
+        cancellable = session.id;
       } catch (err) {
         // Still held under the token, which the webhook also knows (metadata
         // bench_hold), and it lapses at reserved_until regardless.
@@ -148,9 +154,7 @@ export async function onRequest({ request, env }) {
       }
     }
 
-    // The session id lets the store cancel this checkout if the buyer comes
-    // back without paying (functions/api/checkout/cancel.js).
-    return json({ url: session.url, session: typeof session.id === "string" ? session.id : null }, 200);
+    return json({ url: session.url, session: cancellable }, 200);
   } catch (err) {
     console.error("Checkout failed:", err && err.message);
     if (hold) await release(env.DB, hold.token);
