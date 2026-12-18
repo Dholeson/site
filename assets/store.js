@@ -197,7 +197,7 @@ function paintProduct(main, p) {
           </label>`}
           <button class="button" id="add-btn" ${soldOut || already ? "disabled" : ""}>${soldOut ? "Sold out" : already ? "In your cart" : "Add to cart"}</button>
         </div>
-        <p class="quiet">Ships from the US. Tracking is emailed when it goes out.</p>
+        <p class="quiet">Ships within two business days, tracked. <a href="returns">30-day returns and a 90-day warranty</a>.</p>
       </div>
     </div>`;
 
@@ -317,6 +317,7 @@ export function renderCart() {
         ${TAX_AT_CHECKOUT ? `<p class="quiet">Sales tax, where it applies, is added at checkout.</p>` : ""}
         ${unavailable.length ? `<p class="quiet">${esc(blockedText)}</p>` : ""}
         <button class="button wide" id="checkout-btn" ${blocked ? "disabled" : ""}>Check out</button>
+        <p class="quiet"><a href="returns">Shipping and returns</a></p>
       </div>`;
     carry = "";
 

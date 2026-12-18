@@ -38,7 +38,7 @@ test("serves each store page from /store/, query kept", async () => {
   const cases = {
     "/": "/store/", "/product?id=ro-0042": "/store/product?id=ro-0042", "/cart": "/store/cart",
     "/order-complete?session_id=cs_1": "/store/order-complete?session_id=cs_1",
-    "/checkout-cancelled": "/store/checkout-cancelled",
+    "/checkout-cancelled": "/store/checkout-cancelled", "/returns": "/store/returns",
     "/robots.txt": "/store/robots.txt", "/sitemap.xml": "/store/sitemap.xml"
   };
   for (const [path, inner] of Object.entries(cases)) {
@@ -155,15 +155,16 @@ test("storePath maps only store addresses", () => {
 });
 
 test("every store page exists under /store/", () => {
-  for (const f of ["index.html", "product.html", "cart.html", "order-complete.html", "checkout-cancelled.html", "robots.txt", "sitemap.xml"]) {
+  for (const f of ["index.html", "product.html", "cart.html", "order-complete.html", "checkout-cancelled.html", "returns.html", "robots.txt", "sitemap.xml"]) {
     assert.ok(existsSync(new URL(`../store/${f}`, import.meta.url)), f);
   }
 });
 
 test("store pages use relative links to each other", () => {
-  for (const f of ["index.html", "product.html", "cart.html", "order-complete.html", "checkout-cancelled.html"]) {
+  for (const f of ["index.html", "product.html", "cart.html", "order-complete.html", "checkout-cancelled.html", "returns.html"]) {
     const html = readFileSync(new URL(`../store/${f}`, import.meta.url), "utf8");
-    assert.doesNotMatch(html, /href="\/(store|product|cart|order-complete|checkout-cancelled)\b/, f);
+    assert.doesNotMatch(html, /href="\/(store|product|cart|order-complete|checkout-cancelled|returns)\b/, f);
+    assert.match(html, /<footer[^]*href="returns"[^]*<\/footer>/, `${f} links to shipping and returns`);
   }
 });
 
@@ -171,7 +172,7 @@ test("_routes.json sends every path the middleware handles to Functions", () => 
   const routes = JSON.parse(readFileSync(new URL("../_routes.json", import.meta.url), "utf8"));
   for (const p of ["/", "/robots.txt", "/sitemap.xml", "/store", "/store/*", "/store.html", "/shop", "/shop/*",
                    "/product", "/product.html", "/cart", "/cart.html", "/order-complete", "/order-complete.html",
-                   "/checkout-cancelled", "/checkout-cancelled.html", "/case", "/case.html", "/api/*", "/u/*"]) {
+                   "/checkout-cancelled", "/checkout-cancelled.html", "/returns", "/case", "/case.html", "/api/*", "/u/*"]) {
     assert.ok(routes.include.includes(p), p);
   }
   assert.ok(routes.include.length <= 100, "Pages allows at most 100 include/exclude rules");
@@ -183,4 +184,13 @@ test("no old store page is left at the root", () => {
   }
 });
 
+test("the returns page quotes the shipping rates the checkout charges", async () => {
+  const { SHIPPING, formatMoney } = await import("../data/products.js");
+  const html = readFileSync(new URL("../store/returns.html", import.meta.url), "utf8");
+  for (const [cls, { cents }] of Object.entries(SHIPPING)) {
+    assert.ok(html.includes(`<span class="num">${formatMoney(cents)}</span>`), `${cls}: ${formatMoney(cents)} in store/returns.html`);
+  }
+});
+
 await run();
+

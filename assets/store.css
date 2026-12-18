@@ -101,9 +101,18 @@
 
 /* ---------- after checkout ---------- */
 
-.done { padding: clamp(2rem, 7vw, 4.5rem) 0 0; max-width: 40rem; }
-.done h1 { font-size: clamp(2.6rem, 9vw, 5rem); font-weight: 850; font-stretch: 68%; line-height: .92; }
+.done, .policy { padding: clamp(2rem, 7vw, 4.5rem) 0 0; max-width: 40rem; }
+.done h1, .policy h1 { font-size: clamp(2.6rem, 9vw, 5rem); font-weight: 850; font-stretch: 68%; line-height: .92; }
 .done > * + * { margin-top: 1rem; }
 .done .lede { margin-top: 1.25rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 .done .actions { margin-top: 2rem; }
+
+/* ---------- shipping and returns ---------- */
+
+.policy > * + * { margin-top: 1rem; }
+.policy .lede { margin-top: 1.25rem; }
+.policy h2 { font-size: 1.7rem; margin-top: 2.5rem; padding-top: .9rem; border-top: 3px solid var(--ink); }
+.policy ol { padding-left: 1.3rem; }
+.policy li + li { margin-top: .4rem; }
+.policy .quiet { margin-top: 2.5rem; font-size: .95rem; }
