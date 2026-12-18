@@ -34,6 +34,26 @@ sealing, the way a journal app doesn't cost more per page. Anything that
 which belongs in the kit like any other module. An edition must still work
 when its data is missing or fails to load.
 
+## Stubs: plan for the future
+
+A sealed edition never changes, so if it should one day talk to something that
+doesn't exist yet (a world leaderboard, shared rooms, a feed), build the
+**stub** now: call a same-origin endpoint with a written contract and fall
+back gracefully when it isn't there. The contract (URL, method, JSON shape)
+goes in a comment in the edition and in its PR. When a later edition or kit
+drop ships the server side honouring that contract, the older edition lights
+up without being touched. The stub's client code counts like any code; what
+the endpoint later returns is data.
+
+## Sequels
+
+An edition can be built again as a new edition: `037-spite` is #037, a
+sequel of #001. The old one stays sealed and playable as it shipped; the hub
+lists the sequel as "#037 + #001" and marks it as the newest version. A
+sequel is judged on its own budget, counted in full like any edition: the
+cap is about what ships. Reuse goes through the kit as usual, so parts the
+original banked are free to inherit.
+
 ## The shell (free)
 
 The hub, the token viewer, the badge bar (`/8192/shell.js`) and their styles
@@ -99,3 +119,5 @@ The kit is a free dev kit that grows out of the editions: `8192/kit/`.
   simulating thousands of games in Node against its own kit modules.
   Also: data is free, code is paid (`8192/data/`). #001 Spite's mission pool
   is data, so new missions can be added without resealing.
+  Also: stubs (contracts for servers that don't exist yet; #001's world
+  board) and sequels (a new edition rebuilds an old one, both stay playable).
