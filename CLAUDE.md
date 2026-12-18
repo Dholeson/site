@@ -319,7 +319,10 @@ These are why a local session is more useful than a cloud one:
    in the live `dhole-workshop`), `BENCH_TOKEN` set as a Pages production
    secret, and RefurbOS's `.env` has the matching `STORE_URL` / `STORE_TOKEN`.
    Still to do: the Stripe webhook and `STRIPE_WEBHOOK_SECRET` once Stripe
-   exists (`SETUP.md`, "Live bench stock"). The first Pages build of this
+   exists (`SETUP.md`, "Live bench stock"). Test checkout with the `sk_test_`
+   key in the Pages **Preview** environment only, on a preview build, with no
+   test-mode webhook: previews share the live D1, so a test key on production
+   or a test webhook would sell real units (`SETUP.md` steps 4 and 5). The first Pages build of this
    branch failed ("Deploy failed") before the bucket existed; the binding
    needs the bucket to exist before a deploy.
 2. **`SSL_ERROR_NO_CYPHER_OVERLAP`** was seen on a `*.pages.dev` preview URL in
