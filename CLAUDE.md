@@ -87,7 +87,10 @@ paths a Function serves. `env.ASSETS.fetch` takes the extensionless path
 (`/store/cart`), and `_headers` still applies to what it returns. The APIs
 answer on either host and their contracts didn't move; the bench app's
 `STORE_URL` can stay `https://dhole.dev`. Stripe's return URLs and product
-images use `STORE_URL`. `test/store-host.test.js` pins all of this.
+images use `STORE_URL`. `test/store-host.test.js` pins all of this. The custom domain was added on
+2026-12-18: `store.dhole.dev` on the `dhole-dev` Pages project, with a proxied
+CNAME `store` → `dhole-dev.pages.dev` in the zone (the API doesn't create that
+record itself, unlike the dashboard).
 
 **The front page and `work/` are generated.** Edit `data/work.js` (or seal an
 8192 edition), run `npm run build:pages`, commit the output. Pages are plain
@@ -307,10 +310,7 @@ console errors beyond the expected 404s, no horizontal overflow.
 
 These are why a local session is more useful than a cloud one:
 
-1. **store.dhole.dev must exist before this redesign reaches production.**
-   Add it as a custom domain on the Pages project (`SETUP.md`, step 2). Until
-   it resolves, every old store link on dhole.dev redirects to a dead host.
-2. **Stripe is not connected.** `SETUP.md` step 3 onward. Until
+1. **Stripe is not connected.** `SETUP.md` step 3 onward. Until
    `STRIPE_SECRET_KEY` is set as a Pages secret, checkout returns a clear
    "not configured" error rather than failing silently. Bench units still
    show on the store meanwhile. Live bench stock's Cloudflare side was set up
@@ -322,13 +322,13 @@ These are why a local session is more useful than a cloud one:
    exists (`SETUP.md`, "Live bench stock"). The first Pages build of this
    branch failed ("Deploy failed") before the bucket existed; the binding
    needs the bucket to exist before a deploy.
-3. **`SSL_ERROR_NO_CYPHER_OVERLAP`** was seen on a `*.pages.dev` preview URL in
+2. **`SSL_ERROR_NO_CYPHER_OVERLAP`** was seen on a `*.pages.dev` preview URL in
    Firefox. Untriaged — most likely antivirus TLS scanning or a Firefox TLS
    setting, but nobody has actually loaded the production URL to check.
-4. **Hand-made products' images are illustrations, not photographs.** Bench
+3. **Hand-made products' images are illustrations, not photographs.** Bench
    units carry the bench's real photos; the `data/products.js` items don't.
    Buyers of used hardware expect real photos. Swap before taking real money.
-5. **Delayed payment methods would lose bench sales.** A bank debit completes
+4. **Delayed payment methods would lose bench sales.** A bank debit completes
    a Checkout Session with `payment_status: "unpaid"` and settles later; the
    webhook only records paid sessions (the contract), so keep such methods off
    in Stripe's payment-method settings while bench units are on sale.

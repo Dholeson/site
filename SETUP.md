@@ -65,7 +65,9 @@ adds up.
 In the Cloudflare dashboard: **Workers & Pages → dhole-dev → Custom domains →
 Set up a custom domain** → `dhole.dev`. Repeat for `www.dhole.dev` if you want it.
 
-Then add **`store.dhole.dev`** the same way. The store is served from that
+Then add **`store.dhole.dev`** the same way (done on 2026-12-18; if you ever
+add a domain through the API instead, also create its proxied CNAME to
+`dhole-dev.pages.dev`, which the dashboard does for you). The store is served from that
 host by `functions/_middleware.js`, and every old store address on dhole.dev
 (`/store`, `/product?id=`, `/cart`, …) now answers with a 301 to it, so add
 this domain **before** the redesign reaches production. Without it, links to
