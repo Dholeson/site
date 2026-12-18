@@ -1,1 +1,30 @@
-{}
+{
+ "bag@1": {
+  "paid_by": "001-spite",
+  "from": null,
+  "sha256": "469d71f457fe4b44068efc1186ab3e7f79aa4851adbb5c09a8c83d8ab05f8aa4",
+  "tokens": 330,
+  "cost": 330
+ },
+ "bot@1": {
+  "paid_by": "001-spite",
+  "from": null,
+  "sha256": "89beb4bf603859b16df87843d07a80b9e7006b4ae830d2d5a812016cb1ef9985",
+  "tokens": 427,
+  "cost": 427
+ },
+ "ladder@1": {
+  "paid_by": "001-spite",
+  "from": null,
+  "sha256": "e3f2cc153c925a4e9b58b56fcba873b500fb5d0b49a6a7089e8df0f5880f741b",
+  "tokens": 191,
+  "cost": 191
+ },
+ "well@1": {
+  "paid_by": "001-spite",
+  "from": null,
+  "sha256": "5107f536e84855bdeedc0a4708bdd403e60a1db2c6183f312f021898a52be35d",
+  "tokens": 653,
+  "cost": 653
+ }
+}

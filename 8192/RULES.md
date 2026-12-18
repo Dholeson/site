@@ -1,6 +1,6 @@
 # 8192 Tokens — rules
 
-Rules version: 1
+Rules version: 2
 
 One small, interesting thing per edition, built for the browser, in at most
 **8,192 tokens** of source. These rules are the source of truth for the series;
@@ -24,6 +24,40 @@ reopens or re-counts a shipped edition.
   than which ruler.
 - **8,192 is a ceiling, not a target.** A tight 3k edition is a flex.
 
+## Data is free, code is paid
+
+An edition may read same-origin data at runtime from `8192/data/<edition>/`:
+JSON or plain text that the app *consumes*, like a journal's pages or a
+game's mission list. Data sits outside every budget and may grow after
+sealing, the way a journal app doesn't cost more per page. Anything that
+*runs* is code and counts: the edition's own logic, and any server code,
+which belongs in the kit like any other module. An edition must still work
+when its data is missing or fails to load.
+
+## Stubs: plan for the future
+
+A sealed edition never changes, so if it should one day talk to something that
+doesn't exist yet (a world leaderboard, shared rooms, a feed), build the
+**stub** now: call a same-origin endpoint with a written contract and fall
+back gracefully when it isn't there. The contract (URL, method, JSON shape)
+goes in a comment in the edition and in its PR. When a later edition or kit
+drop ships the server side honouring that contract, the older edition lights
+up without being touched. The stub's client code counts like any code; what
+the endpoint later returns is data.
+
+## Sequels
+
+An edition can be built again as a new edition: `037-spite` is #037, a
+sequel of #001. The old one stays sealed and playable as it shipped; the hub
+lists the sequel as "#037 + #001" and marks it as the newest version.
+
+A sequel is counted in full, honestly, but its budget grows with its line:
+**8,192 × the number of editions in the line**, itself included. #037 + #001
+gets 16,384; a third iteration gets 24,576. Unused room carries forward by
+construction: if #001 shipped at 6,600, #037 has 9,784 more than #001 used.
+The badge shows the line and its total, e.g. "#037 + #001 · 14,210 / 16,384".
+Reuse through the kit still works as usual.
+
 ## The shell (free)
 
 The hub, the token viewer, the badge bar (`/8192/shell.js`) and their styles
@@ -46,7 +80,9 @@ The kit is a free dev kit that grows out of the editions: `8192/kit/`.
 - **Tweaking is a new version, and you pay for the tweak.** `name@2` made
   from `name@1` costs only the tokens on lines `name@1` doesn't have.
 - **Kit modules are standalone.** They don't know which editions use them,
-  and they import only other kit modules.
+  and they import only other kit modules, by relative path (`./name@n.js`),
+  with no DOM at load time, so they run in Node as well as the browser.
+  Editions import them as `/8192/kit/name@n.js`.
 
 ## Immutability
 
@@ -82,3 +118,11 @@ The kit is a free dev kit that grows out of the editions: `8192/kit/`.
 ## Changelog
 
 - **v1** (2026-12-17): the original rules.
+- **v2** (2026-12-18): kit modules import each other by relative path and
+  touch no DOM at load, so they run in Node. #001 Spite tuned its bot by
+  simulating thousands of games in Node against its own kit modules.
+  Also: data is free, code is paid (`8192/data/`). #001 Spite's mission pool
+  is data, so new missions can be added without resealing.
+  Also: stubs (contracts for servers that don't exist yet; #001's world
+  board) and sequels (a new edition rebuilds an old one, both stay playable;
+  a line's budget is 8,192 per edition in it, so unused room carries forward).
