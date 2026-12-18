@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Darkroom / dhole.dev</title>
+<meta name="description" content="A short first-person story game about one night, a coastal town and a roll of film.">
+<link rel="canonical" href="https://dhole.dev/work/darkroom">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dhole.dev">
+<meta property="og:url" content="https://dhole.dev/work/darkroom">
+<meta property="og:title" content="Darkroom / dhole.dev">
+<meta property="og:description" content="A short first-person story game about one night, a coastal town and a roll of film.">
+<meta property="og:image" content="https://dhole.dev/assets/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<div class="frame">
+<nav class="topline" aria-label="Site"><a class="home" href="/">dhole.dev</a><a href="/#projects">All projects</a></nav>
+<main class="work">
+<header class="work-head">
+<h1>Darkroom</h1>
+<p class="lede">A short first-person story game about one night, a coastal town and a roll of film.</p>
+
+</header>
+
+<div class="work-grid">
+<aside>
+<dl class="facts">
+<div><dt>Role</dt><dd>Solo: direction, story and playtesting. AI coding agents wrote most of the code.</dd></div>
+<div><dt>Status</dt><dd>In progress, playable start to finish</dd></div>
+<div><dt>Type</dt><dd>Games, 2026</dd></div>
+<div><dt>Built with</dt><dd>Godot 4, three.js</dd></div>
+</dl>
+</aside>
+<div class="work-body">
+<section>
+<h2>The problem</h2>
+<p>Make a small, atmospheric story game that holds together from title screen to end card, and keep its look intact while moving it from a browser prototype to a full game engine.</p>
+</section>
+<section>
+<h2>What I built</h2>
+<ul>
+<li>The whole night, playable from title to end card across 18 story beats.</li>
+<li>A first-person body: you see your character&#39;s hands instead of a floating camera.</li>
+<li>A Windows build that&#39;s produced and smoke-tested automatically.</li>
+</ul>
+</section>
+<section>
+<h2>Decisions</h2>
+<h3>A cheap prototype first</h3>
+<p>It started as a quick browser prototype in three.js and then moved to the Godot engine, with the prototype kept as the reference for how it should look.</p>
+<h3>Matching the look by measurement</h3>
+<p>The Godot version was matched to the prototype by comparing captures side by side. That caught problems nobody would spot by eye, like colours being quietly rounded off.</p>
+<h3>Playtest notes with the game state attached</h3>
+<p>One key during a playtest saves a note with a screenshot and the exact game state, so every piece of feedback arrives with what&#39;s needed to act on it.</p>
+<h3>Testing the story like software</h3>
+<p>Over 3,300 automated tests, plus an automated run through the whole night, so a change to one scene can&#39;t quietly break another.</p>
+</section>
+
+<section>
+<h2>Where it stands</h2>
+<p>Playable start to finish and ready for playtesting.</p>
+</section>
+<section>
+<h2>Next</h2>
+<p>Playtesting, getting frame time under budget, and VR support.</p>
+</section>
+
+</div>
+</div>
+</main>
+<nav class="pager" aria-label="More projects">
+<a href="/work/leagueify"><span class="quiet">Previous</span> Leagueify</a>
+<a href="/work/shop"><span class="quiet">Next</span> The store</a>
+</nav>
+<footer class="endline"><a href="/">dhole.dev</a>
+<a href="/8192/">8192 Tokens</a>
+<a href="https://store.dhole.dev">Store</a>
+<a href="https://github.com/Dholeson">GitHub</a></footer>
+</div>
+</body>
+</html>

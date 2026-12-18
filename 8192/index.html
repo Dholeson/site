@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8192 Tokens / dhole.dev</title>
+<meta name="description" content="Small things for the browser, each built in 8,192 tokens or fewer, with the count shown and the tokens there to read.">
+<link rel="canonical" href="https://dhole.dev/8192/">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/8192/shell.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dhole.dev">
+<meta property="og:url" content="https://dhole.dev/8192/">
+<meta property="og:title" content="8192 Tokens / dhole.dev">
+<meta property="og:description" content="Small things for the browser, each built in 8,192 tokens or fewer.">
+<meta property="og:image" content="https://dhole.dev/assets/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="module" src="/8192/hub.js"></script>
+</head>
+<body>
+<div class="frame">
+<nav class="topline" aria-label="Site"><a class="home" href="/">dhole.dev</a><a href="/8192/RULES.md">RULES.md</a></nav>
+
+<header class="hub-head">
+<h1>8192 Tokens</h1>
+<p class="lede">Small things for the browser, each one built in 8,192 tokens or fewer. That's about the length of a short story, and nearly all of it goes on code: on a typical page only a few percent of the tokens are words you read. Every edition shows its count, and you can read the tokens themselves.</p>
+<p class="quiet" id="facts"></p>
+</header>
+
+<main>
+<section class="part" aria-labelledby="eds-h">
+<h2 id="eds-h">Editions</h2>
+<ol class="eds" id="editions"></ol>
+</section>
+
+<section class="part" id="kit" aria-labelledby="kit-h">
+<h2 id="kit-h">The kit</h2>
+<p class="part-note">Modules that the editions leave behind for each other. The edition that banks a module pays its tokens; later ones use it for the cost of an import line. Changing a module makes a new version, which costs only the change.</p>
+<div id="kit-list"></div>
+</section>
+
+<section class="part" id="rules" aria-labelledby="rules-h">
+<h2 id="rules-h">Rules</h2>
+<ol class="rules">
+<li>The shipped files are what count, not the tokens spent making them. They're counted with <code>o200k_base</code>.</li>
+<li>8,192 is the most an edition can use. Nobody has to use all of it.</li>
+<li>Everything in the folder counts. There are no image or font files, so pictures and type are made in code, and nothing loads from another site.</li>
+<li>A shipped edition never changes. Fixes go into a later edition or a new kit version.</li>
+<li>The rules can change when an edition shows they should. Each edition is judged by the rules it was built under. The full text and its changelog are in <a href="/8192/RULES.md">RULES.md</a>.</li>
+</ol>
+<p class="part-note">Editions are numbered, not dated. This page, the token viewer and the little bar on each edition sit outside every budget.</p>
+</section>
+</main>
+
+<footer class="endline"><a href="/">dhole.dev</a>
+<a href="/8192/">8192 Tokens</a>
+<a href="https://store.dhole.dev">Store</a>
+<a href="https://github.com/Dholeson">GitHub</a></footer>
+</div>
+</body>
+</html>

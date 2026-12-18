@@ -1,0 +1,77 @@
+/* 8192 Tokens hub and token viewer, on top of /assets/base.css. Part of the
+   shell, so outside every edition's budget. */
+
+.hub-head, .view-head { padding: clamp(1.5rem, 6vw, 4rem) 0 1.5rem; }
+.hub-head h1 {
+  font-size: clamp(3.4rem, 14vw, 9rem);
+  font-weight: 850;
+  font-stretch: 64%;
+  line-height: .85;
+  margin-bottom: 1.25rem;
+}
+.hub-head #facts { margin-top: 1rem; }
+
+.part { margin-top: 3.5rem; }
+.part h2 {
+  border-top: 3px solid var(--ink); padding-top: .6rem;
+  font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 850; font-stretch: 70%;
+}
+.part-note { color: var(--ink-2); max-width: var(--measure); margin-top: .8rem; }
+
+/* Editions: a numbered list, newest first. */
+.eds { list-style: none; padding: 0; margin: 0; }
+.ed {
+  display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 1rem;
+  padding: 1.25rem 0; border-bottom: 1px solid var(--rule);
+}
+@media (min-width: 48rem) { .ed { grid-template-columns: 9rem minmax(0, 1fr); gap: 1.5rem; } }
+.ed-no { font-weight: 800; font-stretch: 72%; font-size: 1.5rem; line-height: 1.1; }
+.ed h3 { font-size: 1.6rem; font-weight: 800; font-stretch: 78%; line-height: 1.1; }
+.ed h3 a { text-decoration: none; }
+.ed div > * + * { margin-top: .5rem; max-width: var(--measure); }
+.count { color: var(--ink-2); font-size: .95rem; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.meter { display: inline-flex; width: 12rem; height: .7rem; border: 1px solid var(--ink); }
+.meter .own { background: var(--ink); }
+.meter .inh { background: var(--ink-2); }
+.ed-links { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; font-weight: 600; }
+
+/* The kit */
+.kit { border-collapse: collapse; margin-top: 1.25rem; width: 100%; max-width: 44rem; font-size: .95rem; }
+.kit th, .kit td { text-align: left; padding: .45rem .9rem .45rem 0; border-bottom: 1px solid var(--rule); }
+.kit th { font-weight: 700; border-bottom-color: var(--ink); }
+.kit td.num { text-align: right; }
+.kit th:nth-child(2), .kit th:nth-child(4) { text-align: right; }
+.kit td:first-child { font-family: var(--mono); font-size: .9em; }
+
+.rules { max-width: var(--measure); padding-left: 1.4rem; margin-top: 1rem; }
+.rules li + li { margin-top: .6rem; }
+
+/* ---------- token viewer ---------- */
+
+.view-head h1 { font-size: clamp(2.4rem, 8vw, 4.6rem); font-weight: 850; font-stretch: 68%; line-height: .92; margin-bottom: .75rem; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: .4rem; border-top: 3px solid var(--ink); padding-top: 1rem; }
+.tabs button {
+  font: inherit; font-size: .9rem; padding: .35rem .7rem; cursor: pointer;
+  background: none; color: var(--ink); border: 1px solid var(--rule);
+}
+.tabs button.kitfile { border-style: dashed; }
+.tabs button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tabs button:hover { background: var(--mark); color: var(--mark-ink); border-color: var(--mark-ink); }
+
+.toggles { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: 1rem 0; font-size: .95rem; }
+
+.src {
+  margin: 0 0 1rem; padding: 1rem; max-height: 75vh; overflow: auto;
+  white-space: pre-wrap; word-break: break-word;
+  font-size: .82rem; line-height: 1.75; border: 1px solid var(--ink);
+}
+/* Neighbouring tokens alternate between two tints so each boundary shows. */
+.src .t0 { background: #fff3a3; }
+.src .t1 { background: #e3e3e3; }
+.src.plain span { background: none; }
+.src.words span:not(.w) { opacity: .2; }
+@media (prefers-color-scheme: dark) {
+  .src .t0 { background: #4a4200; }
+  .src .t1 { background: #333; }
+}

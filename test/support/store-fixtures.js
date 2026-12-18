@@ -23,6 +23,7 @@ export function makeEnv(overrides = {}) {
     STRIPE_SECRET_KEY: "sk_test_dummy",
     STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
     SITE_URL: "https://dhole.dev",
+    STORE_URL: "https://store.dhole.dev",
     SHIP_TO_COUNTRIES: "US",
     ENABLE_AUTOMATIC_TAX: "false",
     ...overrides

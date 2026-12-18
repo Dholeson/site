@@ -1,13 +1,12 @@
-// The cart is cleared only here -- never before redirecting to Stripe, because
-// an abandoned checkout must leave the cart intact.
-import { mountChrome } from "../chrome.js";
-import { clearCart } from "../cart.js";
+// The cart is cleared here and nowhere earlier: an abandoned checkout has to
+// leave it as it was.
+import { clearCart, mountCartBadge } from "../cart.js";
 import { SUPPORT_EMAIL } from "../store-config.js";
 import { esc } from "../esc.js";
 
-mountChrome("store");
 clearCart();
+mountCartBadge();
 if (SUPPORT_EMAIL) {
   document.getElementById("support").innerHTML =
-    `Questions about your order? Email <a href="mailto:${esc(SUPPORT_EMAIL)}">${esc(SUPPORT_EMAIL)}</a>.`;
+    `Questions about the order? Email <a href="mailto:${esc(SUPPORT_EMAIL)}">${esc(SUPPORT_EMAIL)}</a>.`;
 }

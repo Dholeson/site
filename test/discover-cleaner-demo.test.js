@@ -72,7 +72,10 @@ const cspOf = rule => rule.lines.find(l => l.name === "content-security-policy")
 console.log("\n_headers: the demo's CSP exception\n");
 
 // league-ify has the only other exception; test/league-ify.test.js checks it.
-const OTHER_EXCEPTIONS = ["/projects/league-ify/*"];
+// Tide Pool's pages keep their own stricter policy (no analytics, nothing
+// fetched), as its colophon promises; see the Tide Pool block in _headers.
+const TIDE_POOL = ["/tidepool", "/shelf", "/pool", "/colophon", "/wrack/*"];
+const OTHER_EXCEPTIONS = ["/projects/league-ify/*", ...TIDE_POOL];
 
 test("only the global rule, the demo rule and the known exceptions set a CSP", () => {
   assert.deepEqual(cspSetters.map(r => r.pattern).sort(), ["/*", DEMO_RULE, ...OTHER_EXCEPTIONS].sort());

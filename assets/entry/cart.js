@@ -1,4 +1,4 @@
-import { mountChrome } from "../chrome.js";
+import { mountCartBadge } from "../cart.js";
 import { renderCart } from "../store.js";
-mountChrome("cart");
+mountCartBadge();
 renderCart();

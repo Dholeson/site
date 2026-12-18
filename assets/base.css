@@ -1,0 +1,141 @@
+/* Shared by dhole.dev and store.dhole.dev. Archivo is OFL; see /assets/fonts/OFL.txt. */
+
+@font-face {
+  font-family: "Archivo";
+  src: url("/assets/fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+:root {
+  --paper: #fff;
+  --ink: #141414;
+  --ink-2: #5a5a5a;
+  --rule: #d6d6d6;
+  --mark: #ffe500;
+  --mark-ink: #141414;
+  --bad: #b3261e;
+  --ok: #1e6b35;
+  --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --measure: 36rem;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #161616;
+    --ink: #ececec;
+    --ink-2: #a3a3a3;
+    --rule: #363636;
+    --bad: #ff8f85;
+    --ok: #86d99a;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 var(--font);
+  font-stretch: 100%;
+}
+@media (min-width: 48rem) { body { font-size: 1.125rem; } }
+
+h1, h2, h3, h4 { margin: 0; font-weight: 800; font-stretch: 72%; line-height: 1; }
+p, ul, ol, dl, figure, pre { margin: 0; }
+
+a {
+  color: inherit;
+  text-decoration: underline 1px;
+  text-decoration-color: var(--ink-2);
+  text-underline-offset: .2em;
+}
+a:hover, a:focus-visible {
+  background: var(--mark);
+  color: var(--mark-ink);
+  text-decoration-color: currentColor;
+}
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+::selection { background: var(--mark); color: var(--mark-ink); }
+
+img { max-width: 100%; height: auto; display: block; }
+
+code, pre, .mono { font-family: var(--mono); font-size: .88em; }
+pre { overflow-x: auto; padding: .9rem 1rem; border: 1px solid var(--rule); line-height: 1.55; }
+
+.quiet { color: var(--ink-2); }
+.num { font-variant-numeric: tabular-nums; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.lede { font-size: 1.2rem; line-height: 1.45; max-width: var(--measure); }
+@media (min-width: 48rem) { .lede { font-size: 1.35rem; } }
+
+/* Buttons: a black slab that turns into the highlighter on hover. */
+.button, button.button {
+  display: inline-block;
+  padding: .6rem 1rem;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover, .button:focus-visible {
+  background: var(--mark);
+  border-color: var(--mark-ink);
+  color: var(--mark-ink);
+}
+.button.plain { background: transparent; color: var(--ink); }
+.button.plain:hover, .button.plain:focus-visible { background: var(--mark); color: var(--mark-ink); }
+.button:disabled, .button[aria-disabled="true"] {
+  background: transparent; color: var(--ink-2); border-color: var(--rule); cursor: not-allowed;
+}
+.button.small { padding: .35rem .7rem; font-size: .9em; }
+.button.wide { display: block; width: 100%; text-align: center; }
+
+input, select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--ink-2);
+  border-radius: 0;
+  padding: .45rem .55rem;
+}
+input[type="range"] { padding: 0; border: 0; accent-color: var(--ink); }
+input[type="checkbox"] { accent-color: var(--ink); }
+
+.notice { border: 1px solid var(--ink); padding: .8rem 1rem; margin: 1rem 0; max-width: var(--measure); }
+.notice.error { border-color: var(--bad); }
+.notice.error strong { color: var(--bad); }
+.notice.warn { background: var(--mark); color: var(--mark-ink); border-color: var(--mark-ink); }
+.notice.info { border-color: var(--rule); }
+
+.status { font-weight: 600; }
+.status.in { color: var(--ok); }
+.status.low { color: var(--ink-2); }
+.status.out { color: var(--bad); }
+
+/* Page frame shared by every page: a home link top left, a short footer. */
+.frame { max-width: 72rem; margin: 0 auto; padding: 0 var(--gutter); }
+.topline {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+  padding: 1.1rem 0; font-size: .95rem;
+}
+.topline .home { font-weight: 700; text-decoration: none; }
+.endline {
+  margin-top: 5rem; padding: 1.25rem 0 2.5rem; border-top: 1px solid var(--rule);
+  display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; font-size: .9rem; color: var(--ink-2);
+}

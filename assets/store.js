@@ -10,7 +10,9 @@ import { getCart, addToCart, setQty, removeFromCart, priceCart, inCart } from ".
 import { allProducts, findAny, isBenchId, loadBench, reloadBench } from "./catalogue.js";
 import { esc } from "./esc.js";
 
-const productHref = id => `/product.html?id=${encodeURIComponent(id)}`;
+// Relative, so the same pages work at store.dhole.dev/ and at /store/ on a
+// preview (functions/_middleware.js).
+const productHref = id => `product?id=${encodeURIComponent(id)}`;
 
 function stockClass(p) {
   if (p.stock < 1) return "out";
@@ -26,15 +28,12 @@ function stockLabel(p) {
   return "In stock";
 }
 
-function chips(p) {
-  return `<div class="chips">
-    <span class="chip">${esc(p.platform)}</span>
-    <span class="chip">${esc(CONDITION_LABELS[p.condition] || p.condition)}</span>
-  </div>`;
+function meta(p) {
+  return `<p class="meta">${esc(p.platform)}, ${esc((CONDITION_LABELS[p.condition] || p.condition).toLowerCase())}</p>`;
 }
 
 function addedLabel(res, bench) {
-  if (!res.clamped) return "Added ✓";
+  if (!res.clamped) return "Added";
   return bench ? "Already in your cart" : `Only ${res.stock} available`;
 }
 
@@ -75,26 +74,21 @@ export function renderStore() {
     countEl.textContent = `${list.length} item${list.length === 1 ? "" : "s"}`;
 
     if (!list.length) {
-      grid.innerHTML = `<div class="empty-state"><p>Nothing matches that filter.</p></div>`;
+      grid.innerHTML = `<li class="empty">Nothing matches that.</li>`;
       return;
     }
 
     grid.innerHTML = list.map(p => `
-      <article class="card product-card">
-        <a href="${productHref(p.id)}">
-          <img class="thumb" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" />
+      <li class="good">
+        <a class="good-img" href="${productHref(p.id)}" tabindex="-1" aria-hidden="true">
+          <img src="${esc(p.image)}" alt="" loading="lazy" width="400" height="300" />
         </a>
-        <div class="card-body">
-          <h3><a href="${productHref(p.id)}">${esc(p.name)}</a></h3>
-          ${chips(p)}
-          <div class="price">${formatMoney(p.priceCents)}</div>
-          <div class="status ${stockClass(p)}">${esc(stockLabel(p))}</div>
-          <button class="btn btn-primary btn-block" data-add="${esc(p.id)}"
-                  style="margin-top:auto" ${p.stock < 1 ? "disabled" : ""}>
-            ${p.stock < 1 ? "Sold out" : "Add to cart"}
-          </button>
-        </div>
-      </article>`).join("");
+        <h2><a href="${productHref(p.id)}">${esc(p.name)}</a></h2>
+        ${meta(p)}
+        <p class="price num">${formatMoney(p.priceCents)}</p>
+        <p class="status ${stockClass(p)}">${esc(stockLabel(p))}</p>
+        <button class="button small" data-add="${esc(p.id)}" ${p.stock < 1 ? "disabled" : ""}>${p.stock < 1 ? "Sold out" : "Add to cart"}</button>
+      </li>`).join("");
   }
 
   grid.addEventListener("click", e => {
@@ -120,9 +114,7 @@ export function renderStore() {
       fillPlatforms();
       apply();
     } else if (notice) {
-      notice.innerHTML = `<div class="notice info">
-        Some refurbished units couldn't be loaded just now. Refresh to try again.
-      </div>`;
+      notice.innerHTML = `<p class="notice info">Some refurbished units couldn't be loaded just now. Refresh to try again.</p>`;
     }
   });
 }
@@ -131,23 +123,23 @@ export function renderStore() {
 
 function notFound(main, title, text) {
   main.innerHTML = `
-    <div class="empty-state">
-      <h2>${esc(title)}</h2>
+    <div class="empty">
+      <h1>${esc(title)}</h1>
       <p>${esc(text)}</p>
-      <p><a class="btn" href="/store.html">Back to the store</a></p>
+      <p><a class="button" href="./">Everything in the store</a></p>
     </div>`;
 }
 
 function gallery(p) {
   const images = p.images && p.images.length ? p.images : [p.image];
-  const main = `<img class="hero-img" id="gallery-main" src="${esc(images[0])}"
+  const main = `<img class="photo" id="gallery-main" src="${esc(images[0])}"
     alt="${esc(p.name)}${images.length > 1 ? `, photo 1 of ${images.length}` : ""}" />`;
   if (images.length < 2) return `<div class="gallery">${main}</div>`;
   return `<div class="gallery">
     ${main}
-    <div class="gallery-thumbs" role="group" aria-label="Photos">
+    <div class="thumbs" role="group" aria-label="Photos">
       ${images.map((src, i) => `
-        <button type="button" class="gallery-thumb" data-photo="${i}"
+        <button type="button" class="thumb" data-photo="${i}"
                 aria-label="Show photo ${i + 1} of ${images.length}" aria-pressed="${i === 0}">
           <img src="${esc(src)}" alt="" loading="lazy" />
         </button>`).join("")}
@@ -170,30 +162,28 @@ function mountGallery(main, p) {
 }
 
 function paintProduct(main, p) {
-  document.title = `${p.name} — dhole.dev`;
+  document.title = `${p.name} / dhole.dev store`;
   const bench = p.source === "bench";
   const soldOut = p.stock < 1;
   const already = bench && inCart(p.id);
 
   main.innerHTML = `
-    <div class="product-detail">
-      ${bench ? gallery(p) : `<img class="hero-img" src="${esc(p.image)}" alt="${esc(p.name)}" />`}
-      <div>
+    <div class="item">
+      ${bench ? gallery(p) : `<div class="gallery"><img class="photo" src="${esc(p.image)}" alt="${esc(p.name)}" /></div>`}
+      <div class="item-info">
         <h1>${esc(p.name)}</h1>
-        ${chips(p)}
-        <p class="price" style="margin:1rem 0 .35rem">${formatMoney(p.priceCents)}</p>
+        ${meta(p)}
+        <p class="price big num">${formatMoney(p.priceCents)}</p>
         <p class="status ${stockClass(p)}">${esc(stockLabel(p))}</p>
-        <p class="muted product-blurb">${esc(p.blurb)}</p>
-        <ul class="spec-list">${p.details.map(d => `<li>${esc(d)}</li>`).join("")}</ul>
-        ${bench ? "" : `
-        <div class="qty-row">
-          <label for="qty">Qty</label>
-          <input type="number" id="qty" value="1" min="1" max="${p.stock}" ${soldOut ? "disabled" : ""} />
-        </div>`}
-        <button class="btn btn-primary${bench ? " bench-add" : ""}" id="add-btn" ${soldOut || already ? "disabled" : ""}>
-          ${soldOut ? "Sold out" : already ? "In your cart" : "Add to cart"}
-        </button>
-        <p class="dim" style="margin-top:1rem">Ships from the US. Tracking emailed when it goes out.</p>
+        <p class="blurb">${esc(p.blurb)}</p>
+        <ul class="specs">${p.details.map(d => `<li>${esc(d)}</li>`).join("")}</ul>
+        <div class="buy">
+          ${bench ? "" : `<label class="qty">Qty
+            <input type="number" id="qty" value="1" min="1" max="${p.stock}" ${soldOut ? "disabled" : ""} />
+          </label>`}
+          <button class="button" id="add-btn" ${soldOut || already ? "disabled" : ""}>${soldOut ? "Sold out" : already ? "In your cart" : "Add to cart"}</button>
+        </div>
+        <p class="quiet">Ships from the US. Tracking is emailed when it goes out.</p>
       </div>
     </div>`;
 
@@ -222,7 +212,7 @@ export function renderProduct() {
   const id = new URLSearchParams(location.search).get("id");
 
   if (id && isBenchId(id)) {
-    main.innerHTML = `<p class="muted">Loading this unit…</p>`;
+    main.innerHTML = `<p class="quiet">Loading this unit…</p>`;
     loadBench().then(state => {
       const p = findAny(id);
       if (p) return paintProduct(main, p);
@@ -259,9 +249,9 @@ export function renderCart() {
 
     if (!items.length && !unavailable.length) {
       main.innerHTML = `
-        <div class="empty-state">
-          <h2>Your cart is empty</h2>
-          <p><a class="btn btn-primary" href="/store.html">Browse the store</a></p>
+        <div class="empty">
+          <p>Your cart is empty.</p>
+          <p><a class="button" href="./">See what's in the store</a></p>
         </div>`;
       return;
     }
@@ -273,45 +263,46 @@ export function renderCart() {
 
     main.innerHTML = `
       <div id="checkout-notice">${carry}</div>
+      <ul class="lines">
       ${items.map(i => `
-        <div class="cart-line">
-          <img src="${esc(i.image)}" alt="${esc(i.name)}" />
+        <li class="line">
+          <img src="${esc(i.image)}" alt="" width="400" height="300" />
           <div>
-            <div class="line-title"><a href="${productHref(i.id)}">${esc(i.name)}</a></div>
-            ${chips(i)}
+            <p class="line-name"><a href="${productHref(i.id)}">${esc(i.name)}</a></p>
+            ${meta(i)}
             ${i.source === "bench"
-              ? `<p class="dim cart-one-off">Qty 1: one of a kind</p>`
-              : `<div class="qty-row" style="margin:.6rem 0 0">
-                  <label for="q-${esc(i.id)}">Qty</label>
-                  <input type="number" id="q-${esc(i.id)}" data-qty="${esc(i.id)}"
-                         value="${i.qty}" min="1" max="${i.stock}" />
-                </div>`}
+              ? `<p class="quiet">One of one, so the quantity is 1.</p>`
+              : `<label class="qty">Qty
+                  <input type="number" data-qty="${esc(i.id)}" value="${i.qty}" min="1" max="${i.stock}" />
+                </label>`}
           </div>
           <div class="line-right">
-            <div class="price">${formatMoney(i.lineTotalCents)}</div>
-            <button class="link-danger" data-remove="${esc(i.id)}">Remove</button>
+            <p class="num">${formatMoney(i.lineTotalCents)}</p>
+            <button class="text-button" data-remove="${esc(i.id)}">Remove</button>
           </div>
-        </div>`).join("")}
+        </li>`).join("")}
       ${unavailable.map(u => `
-        <div class="cart-line cart-line-unavailable">
-          <div class="cart-line-placeholder" aria-hidden="true"></div>
+        <li class="line gone">
+          <div class="line-ph" aria-hidden="true"></div>
           <div>
-            <div class="line-title"><a href="${productHref(u.id)}">Refurbished unit ${esc(u.id)}</a></div>
+            <p class="line-name"><a href="${productHref(u.id)}">Refurbished unit ${esc(u.id)}</a></p>
             <p class="status ${u.unavailable === "checking" ? "low" : "out"}">${esc(UNAVAILABLE_TEXT[u.unavailable])}</p>
           </div>
           <div class="line-right">
-            <button class="link-danger" data-remove="${esc(u.id)}">Remove</button>
+            <button class="text-button" data-remove="${esc(u.id)}">Remove</button>
           </div>
-        </div>`).join("")}
+        </li>`).join("")}
+      </ul>
 
       <div class="totals">
-        <div class="totals-row"><span>Subtotal</span><span>${formatMoney(subtotalCents)}</span></div>
-        <div class="totals-row"><span>${esc(shippingLabel)}</span><span>${formatMoney(shippingCents)}</span></div>
-        <div class="totals-row grand"><span>Total</span><span>${formatMoney(totalCents)}</span></div>
-        <p class="dim">Taxes, if applicable, are added at checkout.</p>
-        ${unavailable.length ? `<p class="dim">${esc(blockedText)}</p>` : ""}
-        <button class="btn btn-primary btn-block" id="checkout-btn" style="margin-top:.75rem"
-                ${blocked ? "disabled" : ""}>Checkout</button>
+        <dl>
+          <div><dt>Subtotal</dt><dd class="num">${formatMoney(subtotalCents)}</dd></div>
+          <div><dt>${esc(shippingLabel)}</dt><dd class="num">${formatMoney(shippingCents)}</dd></div>
+          <div class="grand"><dt>Total</dt><dd class="num">${formatMoney(totalCents)}</dd></div>
+        </dl>
+        <p class="quiet">Sales tax, where it applies, is added at checkout.</p>
+        ${unavailable.length ? `<p class="quiet">${esc(blockedText)}</p>` : ""}
+        <button class="button wide" id="checkout-btn" ${blocked ? "disabled" : ""}>Check out</button>
       </div>`;
     carry = "";
 
@@ -333,24 +324,20 @@ export function renderCart() {
 
     // Be honest rather than throwing a network error at the customer.
     if (!CHECKOUT_ENDPOINT) {
-      notice.innerHTML = `<div class="notice warn">
-        <strong>Checkout is not connected yet.</strong>
-        The catalogue is live, but payments are not switched on. See
-        <code>SETUP.md</code> to deploy the site and set
-        <code>CHECKOUT_ENDPOINT</code> in <code>assets/store-config.js</code>.
-      </div>`;
+      notice.innerHTML = `<p class="notice warn"><strong>Checkout is switched off for now.</strong>
+        Nothing in the store can be bought online at the moment.</p>`;
       notice.scrollIntoView({ behavior: "smooth", block: "nearest" });
       return;
     }
 
     btn.disabled = true;
-    btn.textContent = "Redirecting to secure checkout…";
+    btn.textContent = "Opening Stripe checkout…";
     notice.innerHTML = "";
 
-    const failure = message => `<div class="notice error">
-        <strong>Could not start checkout.</strong> ${esc(message)}
+    const failure = message => `<p class="notice error">
+        <strong>Checkout didn't start.</strong> ${esc(message)}
         ${SUPPORT_EMAIL ? ` If this keeps happening, email <a href="mailto:${esc(SUPPORT_EMAIL)}">${esc(SUPPORT_EMAIL)}</a>.` : ""}
-      </div>`;
+      </p>`;
 
     try {
       // Only ids and quantities cross the wire. The Worker prices the order.
@@ -383,7 +370,7 @@ export function renderCart() {
       location.href = data.url;
     } catch (err) {
       btn.disabled = false;
-      btn.textContent = "Checkout";
+      btn.textContent = "Check out";
       notice.innerHTML = failure(err.message);
     }
   }

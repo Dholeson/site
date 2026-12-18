@@ -3,7 +3,7 @@
 // IMPORTANT: this file is imported by BOTH the browser storefront and the
 // Cloudflare Worker that creates Stripe Checkout sessions. The Worker is the
 // side that decides what a customer actually pays, so prices here are the real
-// prices. Never let the browser send a price to checkout -- it only ever sends
+// prices. Never let the browser send a price to checkout: it only ever sends
 // an id and a quantity.
 //
 // Money is always an integer number of cents. No floats, ever: 0.1 + 0.2 in
@@ -29,14 +29,14 @@ export const SHIPPING = {
 export const products = [
   {
     id: "n64-console-charcoal",
-    name: "Nintendo 64 Console — Charcoal",
+    name: "Nintendo 64 console, charcoal",
     platform: "Nintendo 64",
     category: "console",
     condition: "refurbished",
     priceCents: 14500,
     stock: 3,
     shippingClass: "console",
-    image: "assets/store/n64-console.svg",
+    image: "/assets/store/n64-console.svg",
     blurb: "Cleaned, recapped where needed, and tested through a full boot cycle. Ships with a controller, power supply, and composite cable.",
     details: [
       "Region: NTSC (North America)",
@@ -47,32 +47,32 @@ export const products = [
   },
   {
     id: "n64-controller-grey",
-    name: "Nintendo 64 Controller — Grey",
+    name: "Nintendo 64 controller, grey",
     platform: "Nintendo 64",
     category: "accessory",
     condition: "used-good",
     priceCents: 3200,
     stock: 11,
     shippingClass: "small",
-    image: "assets/store/n64-controller.svg",
+    image: "/assets/store/n64-controller.svg",
     blurb: "Original Nintendo-branded controller. Stick tested for drift; no third-party replacements in this listing.",
     details: [
       "OEM Nintendo, not a reproduction",
-      "Analogue stick tested — minimal wear",
+      "Analogue stick tested, minimal wear",
       "Cable and connector intact",
       "Light cosmetic scuffing consistent with age"
     ]
   },
   {
     id: "gamecube-console-indigo",
-    name: "GameCube Console — Indigo",
+    name: "GameCube console, indigo",
     platform: "GameCube",
     category: "console",
     condition: "refurbished",
     priceCents: 16500,
     stock: 2,
     shippingClass: "console",
-    image: "assets/store/gamecube-console.svg",
+    image: "/assets/store/gamecube-console.svg",
     blurb: "Laser tested against a stack of discs, shell cleaned inside and out. Ships with controller, PSU, and composite cable.",
     details: [
       "Region: NTSC (North America)",
@@ -90,7 +90,7 @@ export const products = [
     priceCents: 2400,
     stock: 8,
     shippingClass: "small",
-    image: "assets/store/memory-card.svg",
+    image: "/assets/store/memory-card.svg",
     blurb: "251-block official memory card, formatted clean and verified to hold a save through a power cycle.",
     details: [
       "251 blocks (the larger official card)",
@@ -101,14 +101,14 @@ export const products = [
   },
   {
     id: "snes-console",
-    name: "Super Nintendo Console",
+    name: "Super Nintendo console",
     platform: "SNES",
     category: "console",
     condition: "refurbished",
     priceCents: 13500,
     stock: 4,
     shippingClass: "console",
-    image: "assets/store/snes-console.svg",
+    image: "/assets/store/snes-console.svg",
     blurb: "Retrobrighted where the shell had yellowed, cartridge slot cleaned, and tested through a full boot. Controller and cables included.",
     details: [
       "Region: NTSC (North America)",
@@ -119,14 +119,14 @@ export const products = [
   },
   {
     id: "snes-controller",
-    name: "Super Nintendo Controller",
+    name: "Super Nintendo controller",
     platform: "SNES",
     category: "accessory",
     condition: "used-good",
     priceCents: 2800,
     stock: 14,
     shippingClass: "small",
-    image: "assets/store/snes-controller.svg",
+    image: "/assets/store/snes-controller.svg",
     blurb: "Official SNES pad with every button tested. Membranes still crisp.",
     details: [
       "OEM Nintendo, not a reproduction",
@@ -137,14 +137,14 @@ export const products = [
   },
   {
     id: "av-cable-composite",
-    name: "Composite AV Cable (Multi-Out)",
+    name: "Composite AV cable (multi-out)",
     platform: "Multi-platform",
     category: "accessory",
     condition: "new",
     priceCents: 1200,
     stock: 25,
     shippingClass: "small",
-    image: "assets/store/av-cable.svg",
+    image: "/assets/store/av-cable.svg",
     blurb: "New third-party multi-out composite cable. Fits N64, SNES, and GameCube.",
     details: [
       "Compatible with N64, SNES, and GameCube",
@@ -155,14 +155,14 @@ export const products = [
   },
   {
     id: "console-cleaning-kit",
-    name: "Cartridge & Console Cleaning Kit",
+    name: "Cartridge and console cleaning kit",
     platform: "Multi-platform",
     category: "accessory",
     condition: "new",
     priceCents: 1800,
     stock: 30,
     shippingClass: "small",
-    image: "assets/store/cleaning-kit.svg",
+    image: "/assets/store/cleaning-kit.svg",
     blurb: "What I actually use on every console before it goes out: swabs, isopropyl, a security bit, and a slot cleaner.",
     details: [
       "3.8mm security bit (opens most cartridges and shells)",
@@ -189,6 +189,6 @@ export function formatMoney(cents, currency = CURRENCY) {
 export const CONDITION_LABELS = {
   "new": "New",
   "refurbished": "Refurbished",
-  "used-good": "Used — Good",
-  "used-fair": "Used — Fair"
+  "used-good": "Used, good",
+  "used-fair": "Used, fair"
 };

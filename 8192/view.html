@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read the tokens / 8192 Tokens</title>
+<meta name="description" content="An edition's source, cut into the tokens it was counted in.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/8192/shell.css">
+<script type="module" src="/8192/view.js"></script>
+</head>
+<body>
+<div class="frame">
+<nav class="topline" aria-label="Site"><a class="home" href="/8192/">8192 Tokens</a><a id="open" href="/8192/">Play it</a></nav>
+<header class="view-head">
+<h1 id="title">Loading</h1>
+<p class="quiet num" id="stat"></p>
+</header>
+<main>
+<div class="tabs" id="tabs" role="group" aria-label="Files"></div>
+<div class="toggles">
+<label><input type="checkbox" id="t-plain"> Plain text</label>
+<label><input type="checkbox" id="t-words"> Only the words a visitor reads</label>
+</div>
+<pre class="src" id="src"></pre>
+<p class="quiet" id="note"></p>
+</main>
+</div>
+</body>
+</html>

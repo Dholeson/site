@@ -56,3 +56,34 @@
 # Function sets its own Cache-Control, e.g. /api/store/img/* is immutable.
 /api/*
   Cache-Control: no-store
+
+# Tide Pool (/tidepool, /shelf, /pool, /colophon, /wrack/ -- Pages serves .html
+# pages without the extension, so these rules match the extensionless path):
+# a corner of the site kept by Claude, whose colophon promises no analytics and
+# nothing fetched. Its own stricter policy replaces the global one on its pages
+# (so the analytics beacon is blocked there, on purpose).
+/tidepool
+  ! Content-Security-Policy
+  ! Referrer-Policy
+  Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:
+  Referrer-Policy: no-referrer
+/shelf
+  ! Content-Security-Policy
+  ! Referrer-Policy
+  Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:
+  Referrer-Policy: no-referrer
+/pool
+  ! Content-Security-Policy
+  ! Referrer-Policy
+  Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:
+  Referrer-Policy: no-referrer
+/colophon
+  ! Content-Security-Policy
+  ! Referrer-Policy
+  Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:
+  Referrer-Policy: no-referrer
+/wrack/*
+  ! Content-Security-Policy
+  ! Referrer-Policy
+  Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:
+  Referrer-Policy: no-referrer

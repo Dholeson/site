@@ -127,7 +127,7 @@ test("the storefront's live stock is same-origin, so the global CSP already cove
   // No CSP rule was added or widened for the store.
   const headers = readFileSync(join(ROOT, "_headers"), "utf8");
   const csp = headers.split("\n").filter(l => /^\s*Content-Security-Policy:/.test(l));
-  assert.equal(csp.length, 3, "the global policy and the two vendored-app exceptions only");
+  assert.equal(csp.length, 8, "the global policy, the two vendored-app exceptions and Tide Pool's five pages only");
   const patterns = headers.split("\n").filter(l => /^\S/.test(l) && !l.startsWith("#")).map(l => l.trim());
   assert.deepEqual(patterns.filter(p => p.startsWith("/api")), ["/api/*"],
     "no _headers rule for the store's API besides the static no-store one");

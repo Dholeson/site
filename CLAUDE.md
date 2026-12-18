@@ -1,9 +1,11 @@
 # dhole.dev
 
-Personal site with two halves: **browser-playable projects** and a **store for
-refurbished retro consoles**. Static site plus a few Pages Functions (checkout,
-the bench API, the public store API, the Stripe webhook, league-ify's API),
-hosted on Cloudflare Pages, with one D1 database and one R2 bucket.
+Personal site: one front page that lists every project and every 8192 Tokens
+edition (it goes on a business card), plus a small **store for refurbished
+retro consoles** on its own host, store.dhole.dev, deliberately kept off to
+the side. Static site plus a few Pages Functions (host routing, checkout, the
+bench API, the public store API, the Stripe webhook, league-ify's API), hosted
+on Cloudflare Pages, with one D1 database and one R2 bucket.
 
 Most shop traffic arrives by direct link rather than through the homepage.
 
@@ -12,7 +14,9 @@ Most shop traffic arrives by direct link rather than through the homepage.
 ```bash
 npm test                          # checkout + live-stock tests (D1 over node:sqlite), Discover Cleaner and league-ify checks
 npm run dev                       # wrangler pages dev . (Functions, local D1 + R2; see SETUP.md)
+npm run build:pages               # regenerate index.html, sitemap.xml and work/ from data/work.js
 npm run sync:discover-cleaner     # re-vendor the Discover Cleaner demo (see below)
+npm run 8192 -- count 8192/001-x  # token count for an 8192 edition (seal, check: see 8192/RULES.md)
 npx wrangler pages deploy .       # manual deploy (rarely needed)
 ```
 
@@ -24,16 +28,15 @@ There is no build step. Cloudflare Pages is connected to this repo: merging to
 
 | Path | What |
 |---|---|
-| `index.html` | Homepage hub |
-| `projects.html`, `projects/` | Project index and the playable demos |
+| `index.html`, `work/`, `sitemap.xml` | **Generated — don't edit.** `npm run build:pages` writes them from `data/work.js` and `8192/editions.json`: the front page (every project, then every 8192 edition), one page per project, the sitemap |
+| `data/work.js` | Project content, one block per project (fields documented at the top). Edit, then `npm run build:pages` |
+| `projects/` | The demos that run in the browser (`chiptune`, `drift-tester`), each linked from its `work/` page |
 | `projects/discover-cleaner-demo/` | **Generated — don't edit.** The Discover Cleaner web demo, copied from the app's repo by `npm run sync:discover-cleaner` |
-| `scripts/` | `sync-discover-cleaner.mjs`, the one vendoring script |
-| `store.html`, `product.html`, `cart.html` | Shop. `product.html?id=ro-0042` renders a bench unit with a photo gallery |
-| `log.html` | Week-by-week build log |
-| `portfolio.html`, `case.html` | Portfolio grid, and one templated case-study page (`case.html?id=`) for job applications |
-| `data/portfolio.js` | Portfolio content — one block per project, drives both pages |
+| `scripts/` | `build-pages.mjs` (generated pages), `sync-discover-cleaner.mjs` (the one vendoring script), `8192.mjs` |
+| `store/` | The store's pages (`index`, `product`, `cart`, `order-complete`, `checkout-cancelled`, plus its own `robots.txt` and `sitemap.xml`), served at store.dhole.dev. `product?id=ro-0042` renders a bench unit with a photo gallery |
+| `functions/_middleware.js` | Host routing: store.dhole.dev → `/store/`; every old store address on dhole.dev → 301 to `STORE_URL`; `/case?id=` → `/work/<id>` |
+| `assets/base.css`, `site.css`, `store.css`, `fonts/` | The design. `base.css` is shared by the site, the store and the 8192 shell |
 | `data/products.js` | Hand-made catalogue — prices, stock, copy (not bench units) |
-| `data/projects.js` | Project list |
 | `functions/api/checkout.js` | Stripe Checkout, as a Pages Function. Prices and holds bench units from D1 |
 | `functions/api/bench/[[path]].js` | Bench API RefurbOS calls (Bearer `BENCH_TOKEN`): photos, listings, withdraw, sales |
 | `functions/api/store/[[path]].js` | Public: `/api/store/listings` (live units, products.js shape) and `/api/store/img/<sha256>.jpg` (R2) |
@@ -43,6 +46,7 @@ There is no build step. Cloudflare Pages is connected to this repo: merging to
 | `lib/store-db.js` | Live bench stock in D1: validation, upsert, holds, sales |
 | `lib/http.js`, `lib/stripe-signature.js` | JSON errors, capped body reads, constant-time compare; Stripe signature check (Web Crypto) |
 | `assets/catalogue.js` | Browser: `products.js` + `/api/store/listings`, falls back to static-only |
+| `assets/store.js`, `assets/cart.js` | Browser: the store's catalogue, item and cart pages, and the cart in localStorage |
 | `migrations/1001_store.sql` | The site's own D1 tables (`store_listings`, `store_sales`). **Not vendored** |
 | `test/support/` | Test stand-ins: D1 over `node:sqlite` (applies `migrations/`), in-memory R2, harness |
 | `assets/entry/` | Per-page entry modules |
@@ -52,6 +56,9 @@ There is no build step. Cloudflare Pages is connected to this repo: merging to
 | `rut/` | Rut Breaker: a day-by-day program app (PWA). Deliberately not on the Projects page; `noindex` |
 | `functions/api/rut/[[path]].js` | Rut Breaker's sync vault: stores ciphertext only (see below) |
 | `migrations/1002_rut_vault.sql` | `rut_vault`: id, write-key hash, rev, ciphertext. **Not vendored** |
+| `tidepool.html`, `shelf.html`, `pool.html` + `pool.js`, `colophon.html`, `styles.css`, `wrack/` | Tide Pool: a small corner kept by Claude, with its own look and its own stricter CSP (below). Its `wrack/` entries are numbered and never edited once written |
+| `8192/` | **8192 Tokens**: small browser editions, each at most 8,192 tokens. `RULES.md` (versioned, the source of truth), the hub (`index.html` + `hub.js`), the token viewer (`view.html` + `view.js`), the badge bar (`shell.js`), `editions.json` (generated), `kit/` (banked modules + `kit.json`), and one sealed folder per edition (`001-slug/`, kit drops `k01-slug/`) |
+| `scripts/8192.mjs` | Counts and seals 8192 editions (`npm run 8192 -- count\|seal\|check`) |
 
 **league-ify is vendored, not written here.** Its source is the
 `Dholeson/league-ify` repo. (Its migration's header still says its four tables
@@ -64,6 +71,43 @@ commit the result. It needs `nodejs_compat` and the `DB` (D1) binding in
 dhole-workshop --local` (or `--remote`), not `d1 execute`.
 
 ## Conventions that will bite you
+
+**The store lives on store.dhole.dev, a second custom domain on the same
+Pages project.** Its files are in `store/` and link to each other relatively
+(`./`, `product?id=`, `cart`), so the same files work at the store's root and
+at `/store/` on a preview or under `npm run dev`. `functions/_middleware.js`
+does the routing and runs only for the paths `_routes.json` lists (`/`,
+`/robots.txt`, `/sitemap.xml`, the old store paths, `/case`, plus `/api/*` and
+`/u/*`, which it passes straight through). On dhole.dev every old store
+address (`/store`, `/product?id=`, `/cart`, `/order-complete`, …) gets a 301
+to the same page on `STORE_URL` (`wrangler.toml`), query kept, so label QR
+codes (`/u/RO-0042` → `/product?id=ro-0042`) still end on the listing. The
+store's redirects can't live in `_redirects`: Pages doesn't apply that file to
+paths a Function serves. `env.ASSETS.fetch` takes the extensionless path
+(`/store/cart`), and `_headers` still applies to what it returns. The APIs
+answer on either host and their contracts didn't move; the bench app's
+`STORE_URL` can stay `https://dhole.dev`. Stripe's return URLs and product
+images use `STORE_URL`. `test/store-host.test.js` pins all of this. The custom domain was added on
+2026-12-18: `store.dhole.dev` on the `dhole-dev` Pages project, with a proxied
+CNAME `store` → `dhole-dev.pages.dev` in the zone (the API doesn't create that
+record itself, unlike the dashboard).
+
+**The front page and `work/` are generated.** Edit `data/work.js` (or seal an
+8192 edition), run `npm run build:pages`, commit the output. Pages are plain
+HTML with no script. `test/house-style.test.js` fails while they're stale.
+
+**House style: nothing that reads as generated.** The redesign removed the
+usual tells of AI-made sites, and `test/house-style.test.js` keeps them out of
+the site's own pages, CSS and on-screen strings (vendored apps, sealed 8192
+editions, Rut Breaker and Tide Pool are out of scope). Copy: no em dashes, no
+arrows or emoji, none of the stock phrases (delve, seamless, robust, journey,
+crafted, …), sentence case, plain descriptive headings, no "not X, but Y"
+flourishes, no copyright line. Design: one typeface (Archivo, self-hosted),
+ink on white with a dark mode from `prefers-color-scheme`, one accent
+(highlighter yellow `#ffe500`, used for hover, focus and selection), no purple,
+no gradients, shadows, blur, rounded corners, animation, all-caps eyebrows or
+icon cards. Colours come from `base.css`'s variables. Change the page, not the
+test.
 
 **Money is integer cents.** `14500` is $145.00. Never floats — they mischarge
 people. `data/products.js` is the single source of truth and is imported by
@@ -102,7 +146,14 @@ from a CDN:
   fetches its `versions.json`, so its policy is the global one plus
   `https://ddragon.leagueoflegends.com` in `img-src` and `connect-src`.
 
-Nothing else differs from the global policy (each restates the analytics
+Tide Pool's pages (`/tidepool`, `/shelf`, `/pool`, `/colophon`, `/wrack/*`)
+are the one deliberate exception in the other direction: its colophon promises
+no analytics and nothing fetched, so its rules replace the global policy with
+a *stricter* one (`default-src 'none'`, no analytics host) and
+`Referrer-Policy: no-referrer`. The patterns are extensionless because
+Cloudflare serves `/x.html` as `/x` and `_headers` matches the served path.
+
+Apart from these, nothing else differs from the global policy (each restates the analytics
 script host too, since it replaces the global header). In `_headers` each rule first
 detaches the global header (`! Content-Security-Policy`) and then sets its
 own. Without the detach, Cloudflare comma-joins the two values and the browser
@@ -205,6 +256,20 @@ too), so undo-and-redo can't re-roll. A person's own orders live in
 `test/rut.test.js` covers the API, the crypto, a two-device conflict, the
 program logic and the game layer.
 
+**8192 Tokens (`/8192/`): sealed editions never change.** Read
+`8192/RULES.md` before building one; it's versioned and gets amended as the
+series learns things (bump the version, add a changelog line). Each edition
+is a folder of text files only, counted with `o200k_base` by
+`scripts/8192.mjs`, and sealed with `npm run 8192 -- seal 8192/NNN-slug`,
+which writes its `tokens.json` (per-file SHA-256 and token lengths), banks
+new `kit/<name>@<n>.js` modules into `kit/kit.json` (charged to the edition
+that introduces them; `name@2` costs only its diff from `name@1`) and
+rebuilds `editions.json`. `test/8192.test.js` fails if a sealed file or a
+banked kit module changes, so fixes ship as a new edition or a new kit
+version, never as an edit. Editions live under the global CSP: no inline
+script, nothing off-site. The hub, viewer, badge bar and their CSS are the
+"shell" and are outside every budget; keep them to framing and navigation.
+
 **`_headers` doesn't apply to Function responses.** Each Function sets its own
 `Cache-Control` (`/api/store/listings` 30 s, photos immutable, everything else
 `no-store`) and `nosniff`. Photos and the listings fetch are same-origin, so
@@ -218,7 +283,8 @@ in it, and move it aside before a manual deploy.
 ## Testing
 
 `npm test` covers the money path, the global CSP and both exceptions in `_headers`, the
-vendored demo bundle, and the vendored league-ify build and its config
+store's host routing and redirects, the house style and freshness of the
+generated pages, the vendored demo bundle, and the vendored league-ify build and its config
 (`nodejs_compat`, the `DB` binding, the migration). The live-stock tests call
 each Function's `onRequest` directly against `test/support/`: a D1 stand-in
 over `node:sqlite` that applies every file in `migrations/` (real CHECKs,
@@ -232,6 +298,13 @@ change rendering. The bench-unit pages were checked the same way under
 `wrangler pages dev` (390 px wide, real CSP, local D1 + R2): the merged grid,
 the product gallery, escaped copy, a sold unit's page, a cart with a gone unit,
 and the static-only fallback when `/api/store/listings` fails.
+
+The redesign (2026-12) was checked the same way: every page at 1280 px and
+390 px, light and dark, under `wrangler pages dev` with the real CSP, the
+store on `store.localhost:8788`, a bench unit's gallery and a cart with a
+bench unit plus a static item (listings stubbed in the browser, since
+workerd's local R2 crashed on a photo upload in the cloud container). No
+console errors beyond the expected 404s, no horizontal overflow.
 
 ## Outstanding — needs a browser or an account
 
