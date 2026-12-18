@@ -6,6 +6,7 @@
 
 import assert from "node:assert/strict";
 import { onRequest as checkout } from "../functions/api/checkout.js";
+import { onRequest as cancelCheckout } from "../functions/api/checkout/cancel.js";
 import { onRequest as bench } from "../functions/api/bench/[[path]].js";
 import { reserveUnits } from "../lib/store-db.js";
 import { smallItem } from "./support/catalogue.js";
@@ -19,7 +20,7 @@ function stubStripe(answer = () => ({ status: 200, body: { id: "cs_test_1", url:
   const calls = [];
   const original = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
-    const call = { url: String(url), form: new URLSearchParams(String(init.body)) };
+    const call = { url: String(url), method: init.method, form: new URLSearchParams(String(init.body ?? "")) };
     calls.push(call);
     const a = await answer(call, calls.length);
     if (a instanceof Error) throw a;
@@ -52,6 +53,7 @@ test("a bench line is priced from D1 and the client's price is ignored", async (
     const r = await buy(env, [{ id: "ro-0042", qty: 1, priceCents: 1, unit_amount: 1 }]);
     assert.equal(r.status, 200, JSON.stringify(r.json));
     assert.equal(r.json.url, "https://checkout.stripe.com/c/pay/cs_test_1");
+    assert.equal(r.json.session, "cs_test_1", "the store keeps it to cancel a checkout the buyer backs out of");
     assert.equal(stripe.calls.length, 1);
     const f = stripe.calls[0].form;
     assert.equal(f.get("line_items[0][price_data][unit_amount]"), "22900");
@@ -219,6 +221,120 @@ test("Stripe unreachable, or answering garbage, releases the hold too", async ()
     assert.equal((await buy(env, [{ id: "ro-0042", qty: 1 }])).status, 502);
   });
   assert.equal(row(env, "ro-0042").status, "available");
+});
+
+section("checkout: backing out of Stripe's page");
+
+const SESSION = "cs_test_a1B2c3D4e5F6g7H8";
+const cancel = (env, body) => call(cancelCheckout, env, "POST", "/api/checkout/cancel", { body });
+
+// Answers Stripe's expire and retrieve calls for one session in a given state.
+function sessionIs(status, { expireWorks = status === "open" } = {}) {
+  return c => {
+    if (c.method === "POST" && c.url.endsWith(`/${SESSION}/expire`)) {
+      return expireWorks
+        ? { status: 200, body: { id: SESSION, status: "expired", metadata: { bench_hold: "hold_x" } } }
+        : { status: 400, body: { error: { message: "Only Checkout Sessions with a status of open can be expired." } } };
+    }
+    if (c.method === "GET" && c.url.endsWith(`/${SESSION}`)) {
+      return { status: 200, body: { id: SESSION, status: status === "open" ? "expired" : status, metadata: {} } };
+    }
+    return { status: 404, body: { error: { message: "unexpected call" } } };
+  };
+}
+
+test("an open session is expired at Stripe first, then its units are back on sale", async () => {
+  const env = await listed("ro-0042", "ro-0043");
+  holdDirect(env, "ro-0042", SESSION, Date.now() + 20 * 60 * 1000);
+  holdDirect(env, "ro-0043", SESSION, Date.now() + 20 * 60 * 1000);
+  await withStripe(sessionIs("open"), async stripe => {
+    const r = await cancel(env, { session: SESSION });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.deepEqual(r.json, { released: 2 });
+    assert.equal(stripe.calls.length, 1);
+    assert.equal(stripe.calls[0].method, "POST");
+    assert.equal(stripe.calls[0].url, `https://api.stripe.com/v1/checkout/sessions/${SESSION}/expire`);
+  });
+  for (const id of ["ro-0042", "ro-0043"]) {
+    const saved = row(env, id);
+    assert.equal(saved.status, "available", id);
+    assert.equal(saved.reserved_session, null);
+  }
+});
+
+test("a session already paid is left alone: 409, the unit stays held for the webhook", async () => {
+  const env = await listed("ro-0042");
+  holdDirect(env, "ro-0042", SESSION, Date.now() + 20 * 60 * 1000);
+  await withStripe(sessionIs("complete"), async stripe => {
+    const r = await cancel(env, { session: SESSION });
+    assert.equal(r.status, 409);
+    assert.match(r.json.error, /completed/);
+    assert.deepEqual(stripe.calls.map(c => c.method), ["POST", "GET"]);
+  });
+  assert.equal(row(env, "ro-0042").status, "reserved");
+});
+
+test("a session Stripe already expired still releases its units", async () => {
+  const env = await listed("ro-0042");
+  holdDirect(env, "ro-0042", SESSION, Date.now() + 20 * 60 * 1000);
+  await withStripe(sessionIs("expired", { expireWorks: false }), async () => {
+    const r = await cancel(env, { session: SESSION });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.json, { released: 1 });
+  });
+  assert.equal(row(env, "ro-0042").status, "available");
+});
+
+test("a session holding nothing here never reaches Stripe; a bad id is a 400", async () => {
+  const env = await listed("ro-0042");
+  await withStripe(undefined, async stripe => {
+    assert.deepEqual((await cancel(env, { session: SESSION })).json, { released: 0 });
+    for (const body of [{ session: "cs_test_x" }, { session: "pi_123" }, { session: 5 }, {}, "nope"]) {
+      assert.equal((await cancel(env, body)).status, 400, JSON.stringify(body));
+    }
+    assert.equal(stripe.calls.length, 0);
+  });
+  const get = await call(cancelCheckout, env, "GET", "/api/checkout/cancel");
+  assert.equal(get.status, 405);
+});
+
+test("the session id is returned only when a hold is keyed by it", async () => {
+  await withStripe(undefined, async () => {
+    const env = makeEnv({ DB: undefined });
+    const r = await buy(env, [{ id: smallItem.id, qty: 1 }]);
+    assert.equal(r.status, 200);
+    assert.equal(r.json.session, null, "no hold, nothing to cancel");
+  });
+  const env = await listed("ro-0042");
+  // Keying the hold by the session fails: the unit stays held under its token.
+  const db = env.DB;
+  env.DB = { prepare(sql) { if (/SET reserved_session = \?1/.test(sql)) throw new Error("D1 hiccup"); return db.prepare(sql); }, batch: (...a) => db.batch(...a), raw: db.raw };
+  await withStripe(undefined, async () => {
+    const r = await buy(env, [{ id: "ro-0042", qty: 1 }]);
+    assert.equal(r.status, 200);
+    assert.equal(r.json.session, null, "an id that couldn't release anything isn't handed out");
+  });
+  assert.equal(row(env, "ro-0042").status, "reserved");
+});
+
+test("Stripe unreachable: 502 and the unit stays held until it lapses", async () => {
+  const env = await listed("ro-0042");
+  holdDirect(env, "ro-0042", SESSION, Date.now() + 20 * 60 * 1000);
+  await withStripe(() => new Error("network down"), async () => {
+    assert.equal((await cancel(env, { session: SESSION })).status, 502);
+  });
+  assert.equal(row(env, "ro-0042").status, "reserved");
+});
+
+test("a unit someone else holds or bought is never released by another session's cancel", async () => {
+  const env = await listed("ro-0042", "ro-0043");
+  holdDirect(env, "ro-0042", SESSION, Date.now() + 20 * 60 * 1000);
+  holdDirect(env, "ro-0043", "cs_test_someoneElse12345", Date.now() + 20 * 60 * 1000);
+  await withStripe(sessionIs("open"), async () => {
+    assert.deepEqual((await cancel(env, { session: SESSION })).json, { released: 1 });
+  });
+  assert.equal(row(env, "ro-0042").status, "available");
+  assert.equal(row(env, "ro-0043").status, "reserved");
 });
 
 section("checkout: configuration");

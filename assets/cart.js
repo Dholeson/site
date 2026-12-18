@@ -13,6 +13,7 @@
 
 import { SHIPPING } from "../data/products.js";
 import { findAny, isBenchId, BENCH_LISTING_ID, benchState } from "./catalogue.js";
+import { CHECKOUT_ENDPOINT } from "./store-config.js";
 
 const KEY = "dhole_store_cart_v1";
 
@@ -94,6 +95,64 @@ export function clearCart() {
   write([]);
 }
 
+// ---------- an open Stripe checkout ----------
+//
+// Starting checkout holds every bench unit in the cart for about half an hour.
+// The session id is kept here while the buyer is on Stripe's page. If they
+// come back to the store without paying (Stripe's back link lands on
+// checkout-cancelled; the browser's Back button lands on the cart), that page
+// cancels the session, which puts the units back on sale at once instead of
+// leaving the buyer's own unit "on hold" in their cart. order-complete only
+// forgets it.
+
+const PENDING_KEY = "dhole_store_checkout_v1";
+// Past this the session has expired on its own and the hold is gone.
+const PENDING_MAX_MS = 35 * 60 * 1000;
+
+export function setPendingCheckout(session) {
+  if (typeof session !== "string" || !session) return;
+  try { localStorage.setItem(PENDING_KEY, JSON.stringify({ session, at: Date.now() })); } catch { /* private mode */ }
+}
+
+function pendingCheckout() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PENDING_KEY) || "null");
+    return p && typeof p.session === "string" && Number.isFinite(p.at) ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+export function forgetPendingCheckout() {
+  try { localStorage.removeItem(PENDING_KEY); } catch { /* private mode */ }
+}
+
+// Cancels the checkout this browser left open, if any. Resolves to true when
+// a cancel was sent (so the caller should reload the live stock), never
+// rejects. Forgotten only once the server has answered, so a page that's
+// left mid-request leaves it for the next store page to finish.
+export async function cancelPendingCheckout() {
+  const p = pendingCheckout();
+  if (!p) return false;
+  if (!CHECKOUT_ENDPOINT || Date.now() - p.at > PENDING_MAX_MS) {
+    forgetPendingCheckout();
+    return false;
+  }
+  try {
+    const res = await fetch(`${CHECKOUT_ENDPOINT}/cancel`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session: p.session }),
+      keepalive: true
+    });
+    // 5xx: try again on the next store page; anything else is settled.
+    if (res.status < 500 && pendingCheckout()?.session === p.session) forgetPendingCheckout();
+  } catch {
+    // Offline or blocked: the hold still lapses on its own.
+  }
+  return true;
+}
+
 // Resolves the cart into full line items with prices, for display only.
 // A line whose product can't be shown is { id, qty, unavailable } with
 // unavailable = "checking" (live listings still loading), "unreachable"
@@ -127,9 +186,8 @@ export function priceCart() {
     unavailable,
     subtotalCents,
     shippingCents: shipping.cents,
-    shippingLabel: shipping.label,
-    // Sales tax is calculated by Stripe at checkout, not here, so this total is
-    // shown as "before tax" in the UI.
+    // Sales tax isn't collected yet (ENABLE_AUTOMATIC_TAX is "false"). If it
+    // is turned on, Stripe adds it at checkout, and the cart should say so.
     totalCents: subtotalCents + shipping.cents
   };
 }

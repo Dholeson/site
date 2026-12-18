@@ -38,6 +38,7 @@ There is no build step. Cloudflare Pages is connected to this repo: merging to
 | `assets/base.css`, `site.css`, `store.css`, `fonts/` | The design. `base.css` is shared by the site, the store and the 8192 shell |
 | `data/products.js` | Hand-made catalogue — prices, stock, copy (not bench units). Empty for now; the shape of an item is in its comment |
 | `functions/api/checkout.js` | Stripe Checkout, as a Pages Function. Prices and holds bench units from D1 |
+| `functions/api/checkout/cancel.js` | A buyer back from Stripe without paying: expires that session at Stripe, then releases its holds |
 | `functions/api/bench/[[path]].js` | Bench API RefurbOS calls (Bearer `BENCH_TOKEN`): photos, listings, withdraw, sales |
 | `functions/api/store/[[path]].js` | Public: `/api/store/listings` (live units, products.js shape) and `/api/store/img/<sha256>.jpg` (R2) |
 | `functions/api/stripe/webhook.js` | Stripe webhook: completed → sales, expired → release holds |
@@ -190,7 +191,11 @@ id matching `^ro-\d+$` is a bench id and is never looked up in
 `data/products.js` stays the truth for hand-made items. Status: `available` →
 `reserved` (checkout holds it, all-or-none in one UPDATE, until
 `reserved_until`, which equals the Stripe session's `expires_at`; a lapsed
-hold counts as `available` everywhere) → `sold` (only by the webhook, final:
+hold counts as `available` everywhere; a buyer who comes back from Stripe
+without paying cancels it at once: the cart or checkout-cancelled page posts
+the session id, kept in localStorage, to `/api/checkout/cancel`, which expires
+the session at Stripe before releasing, so it can't then be paid) → `sold`
+(only by the webhook, final:
 a re-push is a 409), or `withdrawn` by the bench (a re-push re-lists it). A
 live hold refuses a withdraw with 409 + `reserved_until`. A completed session
 records the sale even for a unit withdrawn meanwhile: the money was taken.
@@ -310,16 +315,15 @@ console errors beyond the expected 404s, no horizontal overflow.
 
 These are why a local session is more useful than a cloud one:
 
-1. **Stripe is not connected.** `SETUP.md` step 3 onward. Until
-   `STRIPE_SECRET_KEY` is set as a Pages secret, checkout returns a clear
-   "not configured" error rather than failing silently. Bench units still
-   show on the store meanwhile. Live bench stock's Cloudflare side was set up
+1. **Stripe is live as of 2026-12-18.** `STRIPE_SECRET_KEY` (live) and
+   `STRIPE_WEBHOOK_SECRET` (the live endpoint's) are Production secrets; the
+   Preview environment has no Stripe key, so previews say "not configured".
+   Sales tax is off (`ENABLE_AUTOMATIC_TAX`). Live bench stock's Cloudflare side was set up
    on 2026-11-23 from the owner's PC: R2 bucket `dhole-store-images` created,
    `1001_store.sql` applied `--remote` (`store_listings` / `store_sales` exist
    in the live `dhole-workshop`), `BENCH_TOKEN` set as a Pages production
    secret, and RefurbOS's `.env` has the matching `STORE_URL` / `STORE_TOKEN`.
-   Still to do: the Stripe webhook and `STRIPE_WEBHOOK_SECRET` once Stripe
-   exists (`SETUP.md`, "Live bench stock"). Test checkout with the `sk_test_`
+   Test checkout with the `sk_test_`
    key in the Pages **Preview** environment only, on a preview build, with no
    test-mode webhook: previews share the live D1, so a test key on production
    or a test webhook would sell real units (`SETUP.md` steps 4 and 5). The first Pages build of this
