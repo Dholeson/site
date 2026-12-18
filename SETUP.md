@@ -127,9 +127,10 @@ saving it. That branch's preview is at
 `https://<branch>.dhole-dev.pages.dev/store/` (the bot comment on its pull
 request has the exact address).
 
-Don't add a test-mode webhook for previews. Previews share the live D1
-database, so a test payment reported by a webhook would mark a real unit sold,
-and a sale is final.
+Don't add a test-mode webhook for previews, and delete any test-mode endpoint
+that already points at this site. Previews share the live D1 database, so a
+test payment reported by a webhook would mark a real unit sold, and a sale is
+final.
 
 ---
 
@@ -262,8 +263,10 @@ npx wrangler pages secret put STRIPE_WEBHOOK_SECRET
 ```
 
 Skip the test-mode endpoint: previews share this database, so test payments
-would be recorded as real sales (step 4 above). To exercise the webhook
-locally, use `stripe listen` against `npm run dev` (below).
+would be recorded as real sales (step 4 above). If one already exists in test
+mode, delete it, and make sure the production `STRIPE_WEBHOOK_SECRET` is the
+live endpoint's, not a test one. To exercise the webhook locally, use
+`stripe listen` against `npm run dev` (below).
 
 While bench units are on sale, leave bank-debit payment methods (ACH Direct
 Debit and the like) off in **Settings → Payment methods**. They finish
