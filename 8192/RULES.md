@@ -49,10 +49,14 @@ the endpoint later returns is data.
 
 An edition can be built again as a new edition: `037-spite` is #037, a
 sequel of #001. The old one stays sealed and playable as it shipped; the hub
-lists the sequel as "#037 + #001" and marks it as the newest version. A
-sequel is judged on its own budget, counted in full like any edition: the
-cap is about what ships. Reuse goes through the kit as usual, so parts the
-original banked are free to inherit.
+lists the sequel as "#037 + #001" and marks it as the newest version.
+
+A sequel is counted in full, honestly, but its budget grows with its line:
+**8,192 × the number of editions in the line**, itself included. #037 + #001
+gets 16,384; a third iteration gets 24,576. Unused room carries forward by
+construction: if #001 shipped at 6,600, #037 has 9,784 more than #001 used.
+The badge shows the line and its total, e.g. "#037 + #001 · 14,210 / 16,384".
+Reuse through the kit still works as usual.
 
 ## The shell (free)
 
@@ -120,4 +124,5 @@ The kit is a free dev kit that grows out of the editions: `8192/kit/`.
   Also: data is free, code is paid (`8192/data/`). #001 Spite's mission pool
   is data, so new missions can be added without resealing.
   Also: stubs (contracts for servers that don't exist yet; #001's world
-  board) and sequels (a new edition rebuilds an old one, both stay playable).
+  board) and sequels (a new edition rebuilds an old one, both stay playable;
+  a line's budget is 8,192 per edition in it, so unused room carries forward).
