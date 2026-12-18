@@ -12,4 +12,8 @@ export const CHECKOUT_ENDPOINT = "/api/checkout";
 
 // Shown on the storefront and in the order confirmation.
 export const STORE_NAME = "dhole.dev store";
+
+// Whether Stripe adds sales tax at checkout. Must match ENABLE_AUTOMATIC_TAX in
+// wrangler.toml (a test checks): the cart says tax is added only when it is.
+export const TAX_AT_CHECKOUT = false;
 export const SUPPORT_EMAIL = "store@dhole.dev";

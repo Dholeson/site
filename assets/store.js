@@ -5,7 +5,7 @@
 // repo, so every value goes through esc() before it reaches innerHTML.
 
 import { formatMoney, CONDITION_LABELS } from "../data/products.js";
-import { CHECKOUT_ENDPOINT, SUPPORT_EMAIL } from "./store-config.js";
+import { CHECKOUT_ENDPOINT, SUPPORT_EMAIL, TAX_AT_CHECKOUT } from "./store-config.js";
 import {
   getCart, addToCart, setQty, removeFromCart, priceCart, inCart, setPendingCheckout, cancelPendingCheckout
 } from "./cart.js";
@@ -312,8 +312,9 @@ export function renderCart() {
         <dl>
           <div><dt>Subtotal</dt><dd class="num">${formatMoney(subtotalCents)}</dd></div>
           <div><dt>Shipping</dt><dd class="num">${formatMoney(shippingCents)}</dd></div>
-          <div class="grand"><dt>Total</dt><dd class="num">${formatMoney(totalCents)}</dd></div>
+          <div class="grand"><dt>${TAX_AT_CHECKOUT ? "Total before tax" : "Total"}</dt><dd class="num">${formatMoney(totalCents)}</dd></div>
         </dl>
+        ${TAX_AT_CHECKOUT ? `<p class="quiet">Sales tax, where it applies, is added at checkout.</p>` : ""}
         ${unavailable.length ? `<p class="quiet">${esc(blockedText)}</p>` : ""}
         <button class="button wide" id="checkout-btn" ${blocked ? "disabled" : ""}>Check out</button>
       </div>`;

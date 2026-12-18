@@ -186,8 +186,8 @@ export function priceCart() {
     unavailable,
     subtotalCents,
     shippingCents: shipping.cents,
-    // Sales tax isn't collected yet (ENABLE_AUTOMATIC_TAX is "false"). If it
-    // is turned on, Stripe adds it at checkout, and the cart should say so.
+    // Sales tax, when it's on (TAX_AT_CHECKOUT), is added by Stripe at
+    // checkout, so this total is before tax.
     totalCents: subtotalCents + shipping.cents
   };
 }
