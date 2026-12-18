@@ -33,7 +33,7 @@ There is no build step. Cloudflare Pages is connected to this repo: merging to
 | `projects/` | The demos that run in the browser (`chiptune`, `drift-tester`), each linked from its `work/` page |
 | `projects/discover-cleaner-demo/` | **Generated — don't edit.** The Discover Cleaner web demo, copied from the app's repo by `npm run sync:discover-cleaner` |
 | `scripts/` | `build-pages.mjs` (generated pages), `sync-discover-cleaner.mjs` (the one vendoring script), `8192.mjs` |
-| `store/` | The store's pages (`index`, `product`, `cart`, `order-complete`, `checkout-cancelled`, plus its own `robots.txt` and `sitemap.xml`), served at store.dhole.dev. `product?id=ro-0042` renders a bench unit with a photo gallery |
+| `store/` | The store's pages (`index`, `product`, `cart`, `order-complete`, `checkout-cancelled`, `returns`, plus its own `robots.txt` and `sitemap.xml`), served at store.dhole.dev. `product?id=ro-0042` renders a bench unit with a photo gallery. `returns` is the shipping and returns policy, linked from every store footer; a test checks its shipping rates against `data/products.js`, so change both together |
 | `functions/_middleware.js` | Host routing: store.dhole.dev → `/store/`; every old store address on dhole.dev → 301 to `STORE_URL`; `/case?id=` → `/work/<id>` |
 | `assets/base.css`, `site.css`, `store.css`, `fonts/` | The design. `base.css` is shared by the site, the store and the 8192 shell |
 | `data/products.js` | Hand-made catalogue — prices, stock, copy (not bench units). Empty for now; the shape of an item is in its comment |
