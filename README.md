@@ -1,6 +1,6 @@
 # dhole.dev
 
-Things I make, listed on one page, plus a small shop for refurbished retro
+Things I make, listed on one page, plus a small shop for refurbished game
 consoles at store.dhole.dev.
 
 - **Front page** — `index.html`: every project, then the 8192 Tokens editions.

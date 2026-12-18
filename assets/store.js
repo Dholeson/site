@@ -23,7 +23,7 @@ function stockClass(p) {
 
 function stockLabel(p) {
   if (p.stock < 1) return "Sold out";
-  if (p.source === "bench") return "One of one: the unit in the photos";
+  if (p.source === "bench") return "One of one";
   if (p.stock <= 3) return `Only ${p.stock} left`;
   return "In stock";
 }
@@ -47,6 +47,13 @@ export function renderStore() {
   const sortSel = document.getElementById("filter-sort");
   const searchInput = document.getElementById("filter-search");
   const notice = document.getElementById("store-notice");
+  const filters = searchInput.closest("form");
+  // Live units are fetched after the page loads; until they answer, an empty
+  // catalogue means "not here yet", not "nothing for sale".
+  let bench = "loading";
+
+  // A handful of items doesn't need filtering.
+  const FILTER_FROM = 8;
 
   // Built from the catalogue, so adding a product on a new platform does not
   // also mean remembering to edit a dropdown. Rebuilt once the live units
@@ -72,9 +79,14 @@ export function renderStore() {
     if (sortSel.value === "name")       list = [...list].sort((a, b) => a.name.localeCompare(b.name));
 
     countEl.textContent = `${list.length} item${list.length === 1 ? "" : "s"}`;
+    filters.hidden = allProducts().length < FILTER_FROM;
 
     if (!list.length) {
-      grid.innerHTML = `<li class="empty">Nothing matches that.</li>`;
+      const why = allProducts().length ? "Nothing matches that."
+        : bench === "loading" ? "Loading what's for sale…"
+        : bench === "failed" ? "The listings didn't load. Refresh to try again."
+        : "Nothing is for sale right now. New units go up as they come off the bench.";
+      grid.innerHTML = `<li class="empty">${why}</li>`;
       return;
     }
 
@@ -107,15 +119,15 @@ export function renderStore() {
   fillPlatforms();
   apply();
 
-  // The hand-made catalogue shows at once; the live units join it when they
-  // arrive. If they can't be fetched, the page stays as it is.
+  // Hand-made items (if any) show at once; the live units join them when
+  // they arrive.
   loadBench().then(state => {
-    if (state === "ok") {
-      fillPlatforms();
-      apply();
-    } else if (notice) {
+    bench = state;
+    if (state === "ok") fillPlatforms();
+    else if (notice && allProducts().length) {
       notice.innerHTML = `<p class="notice info">Some refurbished units couldn't be loaded just now. Refresh to try again.</p>`;
     }
+    apply();
   });
 }
 

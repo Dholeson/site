@@ -66,6 +66,7 @@ a:hover, a:focus-visible {
 ::selection { background: var(--mark); color: var(--mark-ink); }
 
 img { max-width: 100%; height: auto; display: block; }
+[hidden] { display: none !important; }
 
 code, pre, .mono { font-family: var(--mono); font-size: .88em; }
 pre { overflow-x: auto; padding: .9rem 1rem; border: 1px solid var(--rule); line-height: 1.55; }
