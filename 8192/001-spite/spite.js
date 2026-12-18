@@ -15,6 +15,13 @@ const ACH = { quad: "Clear 4 lines at once", b2b: "Back-to-back 4-line clears", 
 const S = load(K, { r: 850, coins: 0, own: ["Dusk", "Flat"], skin: 0, style: 0, ach: [], mp: {}, lb: {} });
 let MIS = [];
 fetch("/8192/data/001-spite/missions.json").then(r => r.json()).then(m => { MIS = m; live || menu(); }).catch(() => {});
+// World boards: a contract for a server that may not exist yet. GET returns
+// { d, m, a }: today, this month, all time, each [[score, name], ...] best first.
+// POST takes { name, score, day }. Until it answers, only local boards show.
+const API = "/api/8192/board?e=001-spite", esc = v => String(v).replace(/[<>&"]/g, c => `&#${c.charCodeAt(0)};`);
+let WB;
+const world = (o) => fetch(API, o).then(() => fetch(API)).then(r => r.ok ? r.json() : 0).then(b => { WB = b; live || menu(); }).catch(() => {});
+world();
 const keys = {}, sum = a => a.reduce((x, y) => x + y, 0);
 let P, B, T, live = 0, botR, skill;
 
@@ -75,7 +82,7 @@ function press(k) {
   act(k);
 }
 const MAP = { arrowleft: "L", arrowright: "R", arrowdown: "D", arrowup: "X", x: "X", z: "Z", " ": "S", c: "C", shift: "C", enter: "E" };
-onkeydown = e => { const k = MAP[e.key.toLowerCase()]; if (k) e.preventDefault(), press(k); };
+onkeydown = e => { const k = MAP[e.key.toLowerCase()]; if (k && e.target.id != "nm") e.preventDefault(), press(k); };
 onkeyup = e => delete keys[MAP[e.key.toLowerCase()]];
 for (const b of document.querySelectorAll("#pad button")) {
   b.onpointerdown = e => { e.preventDefault(); press(b.dataset.k); };
@@ -108,6 +115,7 @@ function finish(s, ko) {
     S.lb[k] = [id, [...b, [score, day()]].sort((x, y) => y[0] - x[0]).slice(0, 5)];
   }
   save(K, S);
+  world({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: S.name || "anon", score, day: day() }) });
   menu(`${["Defeat", "Draw", "Victory"][s * 2]}${ko ? " by KO" : ""} · ${d < 0 ? "" : "+"}${d} rating · +${c}¢ · score ${score}`);
 }
 function step(p, dt) {
@@ -133,17 +141,21 @@ function missions() {
   return [...pick(MIS.filter(m => m.p == "d"), 3, day()), ...pick(MIS.filter(m => m.p == "w"), 2, w)]
     .map(m => ({ ...m, key: (m.p == "d" ? day() : w) + m.id, t: m.t.replace("#", m.n) }));
 }
-function menu(msg = "Clear lines to send garbage. Outlast or outsend the bot in 2 minutes.") {
+const cols = L => `<div class=lb>${["Today", "This month", "All time"].map((t, i) => `<ol><b>${t}</b>${(L[i] || []).map(([v, n]) => `<li>${esc(v)} <small>${esc(n)}</small>`).join("")}</ol>`).join("")}</div>`;
+function menu(msg = menu.m || "Clear lines to send garbage. Outlast or outsend the bot in 2 minutes.") {
+  menu.m = msg;
   const shop = (k, list) => list.map(([n, c], i) =>
     `<button data-${k}=${i}>${S[k] == i ? "▸ " : ""}${n}${S.own.includes(n) ? "" : ` · ${c}¢`}</button>`).join("");
   $("#m").innerHTML = `<h1>SPITE</h1><p>${msg}</p>
 <p>Level ${level(S.r)} <progress max=100 value=${xp(S.r)}></progress> rating ${S.r} · ${S.coins}¢</p>
 <button id=go>Fight</button>${missions().map(m => `<div class=ms><span>${m.p == "d" ? "Daily" : "Weekly"} · ${m.t}</span><b>${Math.min(m.n, S.mp[m.key] || 0)}/${m.n} · ${m.c}¢</b></div>`).join("")}<p><small>← → move · ↓ soft · space drop · ↑/X Z rotate · C hold · enter to fight</small></p>
 <h3>Boards</h3>${shop("skin", SKINS)}<h3>Pieces</h3>${shop("style", STYLES)}
-<h3>Best scores</h3><div class=lb>${["Today", "This month", "All time"].map((t, i) => `<ol><b>${t}</b>${(S.lb["dma"[i]]?.[1] || []).filter(() => i > 1 || S.lb["dma"[i]][0] == (i ? day().slice(0, 7) : day())).map(([v, d]) => `<li>${v} <small>${d.slice(5)}</small>`).join("")}</ol>`).join("")}</div>
+<h3>Your best</h3>${cols([...[day(), day().slice(0, 7), ""].map((id, i) => S.lb["dma"[i]]?.[0] == id ? S.lb["dma"[i]][1].map(([v, d]) => [v, d.slice(5)]) : [])])}
+${WB ? `<h3>World</h3>${cols([WB.d, WB.m, WB.a])}` : ""}<p><input id=nm maxlength=12 placeholder="name for the world board" value="${esc(S.name || "")}"></p>
 <h3>Achievements ${S.ach.length}/8</h3><ul>${Object.entries(ACH).map(([k, t]) => `<li class=${S.ach.includes(k) ? "y" : ""}>★ ${t}`).join("")}</ul>`;
   $("#m").hidden = false;
 }
+$("#m").onchange = e => { S.name = e.target.value.trim(); save(K, S); };
 $("#m").onclick = e => {
   const d = e.target.dataset;
   if (e.target.id == "go") return start();
