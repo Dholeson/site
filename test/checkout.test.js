@@ -142,6 +142,26 @@ test("enables automatic tax only when asked", () => {
     storeUrl: "https://store.dhole.dev", currency: "usd", automaticTax: true, shipToCountries: ["US"]
   });
   assert.deepEqual(p.automatic_tax, { enabled: true });
+  assert.equal(p.line_items[0].price_data.tax_behavior, "exclusive", "prices are before tax");
+  assert.equal(p.line_items[0].price_data.product_data.tax_code, "txcd_99999999");
+  assert.equal(p.shipping_options[0].shipping_rate_data.tax_behavior, "exclusive");
+  assert.equal(p.shipping_options[0].shipping_rate_data.tax_code, "txcd_92010001");
+});
+
+test("with tax off, no tax fields reach Stripe", () => {
+  const { priced } = priceOrder([{ id: smallItem.id, qty: 1 }]);
+  const form = toForm(buildSessionPayload(priced, {
+    storeUrl: "https://store.dhole.dev", currency: "usd", automaticTax: false, shipToCountries: ["US"]
+  })).toString();
+  assert.doesNotMatch(form, /tax/);
+});
+
+test("the cart's tax line and the checkout's tax switch agree", async () => {
+  const { readFileSync } = await import("node:fs");
+  const toml = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
+  const on = /^ENABLE_AUTOMATIC_TAX\s*=\s*"true"/m.test(toml);
+  const { TAX_AT_CHECKOUT } = await import("../assets/store-config.js");
+  assert.equal(TAX_AT_CHECKOUT, on, "flip ENABLE_AUTOMATIC_TAX in wrangler.toml and TAX_AT_CHECKOUT in assets/store-config.js together");
 });
 
 // ---------- bench units (live stock from D1) ----------

@@ -390,8 +390,9 @@ flags that as "sold twice" so you can refund one.
 **Sales tax is off by default.** `ENABLE_AUTOMATIC_TAX` in `wrangler.toml` is
 `"false"`, because Stripe Tax rejects sessions until you have set an origin
 address and tax registrations. Configure Stripe Tax first, then flip it and
-redeploy, and put a line saying tax is added at checkout back in the cart
-(`renderCart` in `assets/store.js`). Whether you owe sales tax at all is a question for an accountant.
+set `TAX_AT_CHECKOUT` in `assets/store-config.js` to match (a test fails if
+they disagree; it puts the cart's tax line back), and merge. Prices are sent
+before tax, with Stripe's tax codes for tangible goods and for shipping. Whether you owe sales tax at all is a question for an accountant.
 
 **No order system beyond Stripe.** Stripe emails the customer a receipt and
 emails you a notification; you fulfil from the Stripe dashboard. Reasonable at
