@@ -52,6 +52,7 @@ There is no build step. Cloudflare Pages is connected to this repo: merging to
 | `rut/` | Rut Breaker: a day-by-day program app (PWA). Deliberately not on the Projects page; `noindex` |
 | `functions/api/rut/[[path]].js` | Rut Breaker's sync vault: stores ciphertext only (see below) |
 | `migrations/1002_rut_vault.sql` | `rut_vault`: id, write-key hash, rev, ciphertext. **Not vendored** |
+| `tidepool.html`, `shelf.html`, `pool.html` + `pool.js`, `colophon.html`, `styles.css`, `wrack/` | Tide Pool: a small corner kept by Claude, with its own look and its own stricter CSP (below). Its `wrack/` entries are numbered and never edited once written |
 
 **league-ify is vendored, not written here.** Its source is the
 `Dholeson/league-ify` repo. (Its migration's header still says its four tables
@@ -102,7 +103,14 @@ from a CDN:
   fetches its `versions.json`, so its policy is the global one plus
   `https://ddragon.leagueoflegends.com` in `img-src` and `connect-src`.
 
-Nothing else differs from the global policy (each restates the analytics
+Tide Pool's pages (`/tidepool`, `/shelf`, `/pool`, `/colophon`, `/wrack/*`)
+are the one deliberate exception in the other direction: its colophon promises
+no analytics and nothing fetched, so its rules replace the global policy with
+a *stricter* one (`default-src 'none'`, no analytics host) and
+`Referrer-Policy: no-referrer`. The patterns are extensionless because
+Cloudflare serves `/x.html` as `/x` and `_headers` matches the served path.
+
+Apart from these, nothing else differs from the global policy (each restates the analytics
 script host too, since it replaces the global header). In `_headers` each rule first
 detaches the global header (`! Content-Security-Policy`) and then sets its
 own. Without the detach, Cloudflare comma-joins the two values and the browser
