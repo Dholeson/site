@@ -150,6 +150,17 @@ test("over budget, inline scripts, binary files and bad folder names are refused
   assert.throws(() => K.measure(r, "8192/Wave"), /folder must be named/);
 });
 
+test("only the root tokens.json is the seal; a nested one is counted and hashed like any file", () => {
+  const r = scratch();
+  put(r, "8192/001-a/index.html", page("A"));
+  put(r, "8192/001-a/app.js", "1;\n");
+  put(r, "8192/001-a/data/tokens.json", '{"words": ["sea", "salt"]}\n');
+  const rec = K.seal(r, "8192/001-a");
+  assert.ok(rec.files.some(f => f.path === join("data", "tokens.json")));
+  put(r, "8192/001-a/data/tokens.json", '{"words": ["changed"]}\n');
+  assert.match(K.check(r).join("\n"), /data\/tokens\.json: changed after sealing/);
+});
+
 test("a kit drop seals like an edition and is labelled as a drop", () => {
   const r = scratch();
   put(r, "8192/k01-noise/index.html", page("Noise"));

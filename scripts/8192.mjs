@@ -68,12 +68,14 @@ export function diffCost(prev, next) {
   return added.length ? countTokens(added.join("\n")) : 0;
 }
 
-function listFiles(dir) {
+// Every file in an edition, except its own root tokens.json (the seal).
+// A tokens.json anywhere deeper is ordinary source and counts.
+function listFiles(dir, top = dir) {
   const out = [];
   for (const name of readdirSync(dir).sort()) {
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) out.push(...listFiles(p));
-    else if (name !== "tokens.json") out.push(p);
+    if (statSync(p).isDirectory()) out.push(...listFiles(p, top));
+    else if (!(dir === top && name === "tokens.json")) out.push(p);
   }
   return out;
 }
