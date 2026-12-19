@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy / dhole.dev store</title>
+<meta name="description" content="What the dhole.dev store collects when you order, who else sees it, and how to have it deleted.">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/store.css">
+<script type="module" src="/assets/entry/plain.js"></script>
+</head>
+<body>
+<div class="frame">
+<nav class="topline" aria-label="Store"><a class="home" href="./">dhole.dev store</a><a href="cart">Cart<span class="count" data-cart-count></span></a></nav>
+
+<main class="policy">
+<h1>Privacy</h1>
+<p class="lede">The store collects what it needs to take payment and ship your order. None of it is sold, and none of it is used for advertising.</p>
+
+<h2 id="orders">When you order</h2>
+<p>Checkout happens on Stripe's payment page, which asks for your card, name, email and shipping address. Your card details go to Stripe only; the store never sees the card number.</p>
+<p>Stripe passes back your name, email, shipping address and what you bought. Those are kept in Stripe and in the store's order records, and used to pack and ship the order, email you about it, handle returns and warranty claims, and keep tax and accounting records.</p>
+
+<h2 id="others">Who else sees it</h2>
+<ul>
+<li><strong>Stripe</strong> takes the payment, under <a href="https://stripe.com/privacy">Stripe's privacy policy</a>. If sales tax applies, Stripe uses your address to work it out.</li>
+<li><strong>Cloudflare</strong> hosts the store, holds its order records, and forwards email sent to store@dhole.dev. Like any web host, it sees your IP address when it serves you a page.</li>
+<li><strong>The shipping carrier</strong> gets your name and address on the label.</li>
+</ul>
+<p>Nobody else gets it, unless the law requires it.</p>
+
+<h2 id="browser">In your browser</h2>
+<p>Your cart is kept in your own browser's storage until you check out, and then only the item ids and quantities are sent. The store sets no cookies. Stripe's payment page sets its own, under Stripe's policy.</p>
+<p>Cloudflare Web Analytics counts visits without cookies: which page, where you came from, your browser and country, in totals. It doesn't follow you to other sites.</p>
+
+<h2 id="email">Email</h2>
+<p>If you email <a href="mailto:store@dhole.dev">store@dhole.dev</a>, Cloudflare forwards it to my inbox. I use it to answer you and keep the thread while it's useful for your order.</p>
+
+<h2 id="keeping">How long it's kept</h2>
+<p>Order records are kept while a return or warranty claim is still possible, and after that for as long as the law requires tax and accounting records to be kept.</p>
+
+<h2 id="choices">Seeing or deleting your information</h2>
+<p>Email <a href="mailto:store@dhole.dev">store@dhole.dev</a> to see what the store holds about you, correct it, or have it deleted. Records the law requires for tax are kept until they no longer need to be; everything else is deleted on request.</p>
+<p>The store doesn't track you across other sites, so it treats every browser the same whether or not it sends a Do Not Track signal.</p>
+
+<h2 id="changes">Changes</h2>
+<p>If this changes, the new version goes on this page with a new date.</p>
+<p class="quiet">Updated 19 December 2026.</p>
+</main>
+
+<footer class="endline"><span>Ships from the US</span>
+<a href="returns">Shipping and returns</a>
+<a href="privacy">Privacy</a>
+<a href="mailto:store@dhole.dev">store@dhole.dev</a>
+<a href="https://dhole.dev/">dhole.dev</a>
+<a href="https://dhole.dev/projects/drift-tester">Drift tester</a></footer>
+</div>
+</body>
+</html>
