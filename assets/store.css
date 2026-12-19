@@ -113,6 +113,6 @@
 .policy > * + * { margin-top: 1rem; }
 .policy .lede { margin-top: 1.25rem; }
 .policy h2 { font-size: 1.7rem; margin-top: 2.5rem; padding-top: .9rem; border-top: 3px solid var(--ink); }
-.policy ol { padding-left: 1.3rem; }
+.policy ol, .policy ul { padding-left: 1.3rem; }
 .policy li + li { margin-top: .4rem; }
 .policy .quiet { margin-top: 2.5rem; font-size: .95rem; }

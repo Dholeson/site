@@ -6,8 +6,8 @@
 // `npm run dev`. This file runs only for the paths _routes.json includes.
 //
 //   store.<domain>   /, /product, /cart, /order-complete, /checkout-cancelled,
-//                    /returns, /robots.txt and /sitemap.xml are served from
-//                    /store/.
+//                    /returns, /privacy, /robots.txt and /sitemap.xml are
+//                    served from /store/.
 //                    Old spellings (/product.html, /store/cart, /shop) get a
 //                    301 to the tidy path on the same host.
 //   main domain      Every old store address (/store, /store.html, /shop,
@@ -26,7 +26,7 @@ import { findWork } from "../data/work.js";
 
 const STORE_PAGES = new Set([
   "/", "/product", "/cart", "/order-complete", "/checkout-cancelled",
-  "/returns", "/robots.txt", "/sitemap.xml"
+  "/returns", "/privacy", "/robots.txt", "/sitemap.xml"
 ]);
 
 // Top-level paths that belonged to the store before it moved.

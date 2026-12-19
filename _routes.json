@@ -7,7 +7,7 @@
     "/product", "/product.html", "/cart", "/cart.html",
     "/order-complete", "/order-complete.html",
     "/checkout-cancelled", "/checkout-cancelled.html",
-    "/returns",
+    "/returns", "/privacy",
     "/case", "/case.html"
   ],
   "exclude": []
