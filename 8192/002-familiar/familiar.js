@@ -122,16 +122,17 @@ cv.onpointerdown = e => {
 onkeydown = e => game && (ptr.x += { ArrowLeft: -40, ArrowRight: 40 }[e.key] || 0);
 
 function play(t) {
-  const left = game.end - t, foods = ITEMS.filter(i => i.k == "food");
+  const left = game.end - t, foods = ITEMS.filter(i => i.k == "food"), f = Math.min(3, (t - (game.l || t)) / 16.7);
+  game.l = t;
   if (left <= 0) {
     const c = game.got * 2; S.coins += c; S.xp = (S.xp || 0) + game.got; S.fun = cap(S.fun + game.got * 3);
     say(`${game.got} caught! +${c}¢`); game = 0; return keep();
   }
-  if (Math.random() < .025 + .05 * (1 - left / 3e4)) game.drops.push({ x: 20 + Math.random() * 360, y: -20, v: 1.5 + Math.random() * 2.5, g: foods[Math.random() * foods.length | 0].g });
+  if (Math.random() < f * (.025 + .05 * (1 - left / 3e4))) game.drops.push({ x: 20 + Math.random() * 360, y: -20, v: 1.5 + Math.random() * 2.5, g: foods[Math.random() * foods.length | 0].g });
   game.x += (ptr.x - game.x) * .2;
   g.font = "26px sans-serif";
   game.drops = game.drops.filter(d => {
-    g.fillText(d.g, d.x, d.y += d.v);
+    g.fillText(d.g, d.x, d.y += d.v * f);
     if (d.y > H - 70 && d.y < H - 40 && Math.abs(d.x - game.x) < 34) return game.got++, hop = 1, 0;
     return d.y < H;
   });

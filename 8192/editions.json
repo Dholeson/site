@@ -25,7 +25,7 @@
   "blurb": "A pocket creature that hatches one of a kind, never dies, and remembers everything else you do on 8192.",
   "counter": "o200k_base",
   "budget": 8192,
-  "own": 6774,
+  "own": 6806,
   "inherited": 191,
   "introduces": [
    "critter@1"
