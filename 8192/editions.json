@@ -17,5 +17,24 @@
   "uses": [],
   "date": "2026-12-18",
   "rules": 2
+ },
+ {
+  "id": "002-familiar",
+  "kind": "edition",
+  "title": "#002 Familiar",
+  "blurb": "A pocket creature that hatches one of a kind, never dies, and remembers everything else you do on 8192.",
+  "counter": "o200k_base",
+  "budget": 8192,
+  "own": 7973,
+  "inherited": 191,
+  "introduces": [
+   "critter@1",
+   "talk@1"
+  ],
+  "uses": [
+   "ladder@1"
+  ],
+  "date": "2026-12-20",
+  "rules": 3
  }
 ]

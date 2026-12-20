@@ -37,3 +37,9 @@ if (id) {
     })
     .catch(() => {});
 }
+
+// The familiar (edition 002) follows you around once it has hatched. Its code
+// is its own and counts against that edition (RULES v3, "Companions").
+try {
+  if (JSON.parse(localStorage.familiar || "{}").seed && !location.pathname.includes("/002-familiar")) import("/8192/002-familiar/follow.js").catch(() => {});
+} catch {}

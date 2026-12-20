@@ -1,6 +1,6 @@
 # 8192 Tokens — rules
 
-Rules version: 2
+Rules version: 3
 
 One small, interesting thing per edition, built for the browser, in at most
 **8,192 tokens** of source. These rules are the source of truth for the series;
@@ -92,6 +92,25 @@ The kit is a free dev kit that grows out of the editions: `8192/kit/`.
 - **A banked kit module never changes** either, for the same reason: other
   editions run on it.
 
+## Editions talking to each other
+
+Editions share one origin, so they can see each other. An edition may
+**read** another edition's localStorage save and data folder, and may
+publish a contract for others to feed it through data (#002's
+`buddy.json`), but it **never writes** another edition's save. A sealed
+edition can be hooked up later by adding data next to it, never by
+touching its files.
+
+## Companions
+
+One edition at a time may be the **companion**: the shell loads one of its
+scripts on every 8192 page, once the visitor has started it. The shell's
+part is a single guarded `import()`; everything the companion does is in
+its own folder and counts against its own budget. On other editions' pages
+it must stay out of the way: taps pass through it, it sits clear of the
+badge bar, and it adds nothing to the page but its own shadow-rooted element. #002 Familiar is
+the companion.
+
 ## Editions and kit drops
 
 - **Editions** are `8192/001-slug/`, numbered, not dated. Numbers are the
@@ -126,3 +145,7 @@ The kit is a free dev kit that grows out of the editions: `8192/kit/`.
   Also: stubs (contracts for servers that don't exist yet; #001's world
   board) and sequels (a new edition rebuilds an old one, both stay playable;
   a line's budget is 8,192 per edition in it, so unused room carries forward).
+- **v3** (2026-12-20): editions may read each other's saves and data, never
+  write them; companions (the shell loads one edition's script on every
+  page, paid for by that edition). #002 Familiar reads Spite's save through
+  `001-spite/buddy.json` and follows you around the site.

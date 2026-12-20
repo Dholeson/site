@@ -1,0 +1,14 @@
+{
+ "key": "spite",
+ "watch": [
+  {"p": "r", "c": 1, "t": "You climbed # rating in Spite. I was watching."},
+  {"p": "ach", "c": 25, "t": "A new Spite trophy! I'm going to tell everyone."}
+ ],
+ "items": [
+  {"id": "spite-win", "g": "🏅", "n": "First blood medal", "k": "hat", "need": {"p": "ach", "has": "win"}, "h": "Win a match"},
+  {"id": "spite-quad", "g": "👑", "n": "Four-line crown", "k": "hat", "need": {"p": "ach", "has": "quad"}, "h": "Clear 4 lines at once"},
+  {"id": "spite-clutch", "g": "🔥", "n": "Clutch flame", "k": "hat", "need": {"p": "ach", "has": "clutch"}, "h": "Win with 10+ garbage waiting"},
+  {"id": "spite-fast", "g": "⚡", "n": "Lightning", "k": "hat", "need": {"p": "ach", "has": "fast"}, "h": "KO in under 60s"},
+  {"id": "spite-lv10", "g": "🎓", "n": "Ladder cap", "k": "hat", "need": {"p": "ach", "has": "lv10"}, "h": "Reach level 10"}
+ ]
+}
