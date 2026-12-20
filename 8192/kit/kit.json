@@ -27,6 +27,13 @@
   "tokens": 191,
   "cost": 191
  },
+ "talk@1": {
+  "paid_by": "002-familiar",
+  "from": null,
+  "sha256": "e3dbae9f75557b14ce823916ba8b73f5a61222ced64fae88ec2d0627f40b04ac",
+  "tokens": 425,
+  "cost": 425
+ },
  "well@1": {
   "paid_by": "001-spite",
   "from": null,

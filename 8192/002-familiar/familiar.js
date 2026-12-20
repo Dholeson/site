@@ -1,6 +1,7 @@
 // #002 Familiar: a pocket creature that notices everything else you do here.
 import { rng, genome, draw } from "/8192/kit/critter@1.js";
 import { load, save } from "/8192/kit/ladder@1.js";
+import { pick, fill, remember } from "/8192/kit/talk@1.js";
 
 // It grows with the series without ever changing, by reading data:
 // /8192/editions.json: every edition. New ones get noticed by themselves.
@@ -12,12 +13,16 @@ import { load, save } from "/8192/kit/ladder@1.js";
 //   item: { id, g (glyph), n (name), k: "food"|"toy"|"hat", v, p (price) }
 //   or, in a buddy.json, a hat with need: { p, has } instead of a price:
 //   free once that save's list at p includes has (or its number reaches it).
+// /8192/data/002-familiar/talk.json: what it says, as talk@1 lines. Context:
+//   hour, day, away (hours), mood, full, fun, love (0-100), lvl, visits,
+//   page ("home" or an edition id), out (1 on other pages), plus every memory.
+//   Answers' set writes memories, kept in mem; {name}, {you} (mem.nm) fill in.
 // Its own save, "familiar", keeps { seed, name, hg (hat glyph), xp } for any
 // edition that wants to draw it with critter@1's genome(seed). It grows with
 // xp: care, catches, progress elsewhere, and visits (follow.js).
 const $ = s => document.querySelector(s), K = "familiar", ME = "002-familiar";
-const S = load(K, { seed: "", name: "", coins: 20, full: 70, fun: 70, love: 40, at: Date.now(), inv: { bun: 2 }, hat: "", best: {}, known: null });
-let ITEMS = [{ id: "bun", g: "🍞", n: "Bun", k: "food", v: 25, p: 5 }], EDS = [], news = [], P = "", G = S.seed && genome(S.seed);
+const S = load(K, { mem: {}, said: {}, n: 0, seed: "", name: "", coins: 20, full: 70, fun: 70, love: 40, at: Date.now(), inv: { bun: 2 }, hat: "", best: {}, known: null });
+let ITEMS = [{ id: "bun", g: "🍞", n: "Bun", k: "food", v: 25, p: 5 }], EDS = [], news = [], TALK = [], P = "", G = S.seed && genome(S.seed);
 const esc = v => String(v).replace(/[<>&"]/g, c => `&#${c.charCodeAt(0)};`);
 const cap = (v, lo = 0) => Math.max(lo, Math.min(100, v)), mood = () => (S.full + S.fun + S.love) / 300;
 const lvl = () => Math.floor(Math.sqrt((S.xp || 0) / 5)), grow = () => .6 + Math.min(.4, lvl() * .04);
@@ -26,7 +31,7 @@ const keep = () => (save(K, S), render());
 
 const away = (Date.now() - S.at) / 36e5;
 for (const [k, r] of [["full", 4], ["fun", 3], ["love", 2]]) S[k] = Math.min(S[k], cap(S[k] - away * r, 20));
-S.at = Date.now();
+S.at = Date.now(); S.n++;
 if (G && away > 12) say(away > 72 ? "You came back! I kept your spot warm." : "Oh hi! I missed you.");
 setInterval(() => (S.at = Date.now(), save(K, S)), 6e4);
 
@@ -47,6 +52,14 @@ function notice(e) {
   }
   ITEMS.push(...items.map(i => ({ ...i, key, from: e.title })));
 }
+const ctx = () => ({ ...S.mem, name: S.name, you: S.mem.nm || "you", hour: new Date().getHours(), day: new Date().getDay(), away: away | 0,
+  mood: mood() * 100 | 0, full: S.full | 0, fun: S.fun | 0, love: S.love | 0, lvl: lvl() + 1, visits: S.n, page: "home" });
+function chat() {
+  const l = G && pick(TALK, ctx(), S.said);
+  if (l) S.said[l.id] = Date.now(), news.push(l), hop = 1, keep();
+}
+setInterval(() => !game && !news.length && Math.random() < .25 && chat(), 6e4);
+get(`/8192/data/${ME}/talk.json`).then(a => TALK = a).catch(() => {});
 get(`/8192/data/${ME}/items.json`).then(a => ITEMS = a).catch(() => {})
   .then(() => get("/8192/editions.json"))
   .then(list => Promise.all((EDS = list.filter(e => e.id != ME)).map(e => get(`/8192/data/${e.id}/buddy.json`).then(b => e.b = b, () => {}))))
@@ -55,7 +68,7 @@ get(`/8192/data/${ME}/items.json`).then(a => ITEMS = a).catch(() => {})
       if (S.known && !S.known.includes(e.id)) say(`Something new opened: ${e.title}. Take me?`);
       if (G && e.b) notice(e);
     }
-    S.known = EDS.map(e => e.id); keep();
+    S.known = EDS.map(e => e.id); keep(); setTimeout(() => news.length || chat(), 1500);
   }).catch(() => {});
 
 const SHOW = {
@@ -85,10 +98,16 @@ $("nav").onclick = e => {
   P = P == p ? "" : p; render();
 };
 $("#nm").onclick = () => G && (P = "name", render());
-$("#say").onclick = () => (news.shift(), render());
+$("#say").onclick = () => (news.shift(), news.length ? render() : chat());
+$("#ans").onclick = e => {
+  const a = news[0]?.ask?.[e.target.dataset.n];
+  if (!a) return;
+  remember(S.mem, a.set); if (a.in) S.mem[a.in] = $("#ain").value.trim().slice(0, 20) || S.mem[a.in];
+  news.shift(); a.r && news.unshift(a.r); pop("♥"); keep();
+};
 
 function line() {
-  if (news.length) return news[0];
+  if (news.length) return fill(news[0].t || news[0], ctx());
   const low = Math.min(S.full, S.fun, S.love);
   return low > 70 ? "This is nice." : low == S.full ? "Is it snack o'clock?" : low == S.fun ? "Play with me?" : "Pet me. Please. Now.";
 }
@@ -96,6 +115,7 @@ function render() {
   $("#nm").textContent = G ? `${S.name} · level ${lvl() + 1}` : "An egg";
   $("#co").textContent = G ? S.coins + "¢" : "";
   $("#say").textContent = G ? line() : "Tap the egg.";
+  $("#ans").innerHTML = (news[0]?.ask || []).map((a, i) => (a.in ? "<input id=ain maxlength=20> " : "") + `<button data-n=${i}>${esc(a.a)}</button>`).join("");
   $("#st").hidden = $("nav").hidden = !G || !!game;
   for (const k of ["full", "fun", "love"]) $("#" + k).value = S[k];
   $("#p").innerHTML = P && SHOW[P]();

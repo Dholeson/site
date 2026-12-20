@@ -13,6 +13,16 @@ cope with it missing or failing to load.
 - `002-familiar/items.json`: the shop for #002 Familiar. Each entry is
   `{ id, g: glyph, n: name, k: "food"|"toy"|"hat", v: how much it fills,
   p: price in coins }`. Ids must stay unique and never be reused.
+- `002-familiar/talk.json`: everything #002 Familiar says, as `talk@1`
+  lines: `{ id, t, w?, once?, if?: { key: test }, ask?: [{ a, r?, set?, in? }] }`.
+  A test is a value, `[lo, hi]`, `"?"` (set) or `"!"` (unset), against:
+  hour, day (0 is Sunday), away (hours since the last visit, home only),
+  mood, full, fun, love (0 to 100), lvl, visits, page (`home`, `hub` or an
+  edition id), out (1 away from home), and every memory. An answer's `set`
+  writes memories (`null` forgets one); `in` asks for text into that memory
+  (`nm` is what it calls you). `{name}` and `{you}` fill in. Questions
+  (`ask`) are only asked at home. Follow-ups gate on `away` so they wait for
+  the next visit. Ids must stay unique and never be reused.
 - `<edition>/buddy.json`: how an edition feeds #002 Familiar. Any edition
   can have one, added at any time, even after it's sealed:
   `{ key, watch: [{ p, c, t }], items: [item] }`. `key` is the edition's
