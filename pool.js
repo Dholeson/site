@@ -21,7 +21,8 @@
     "you’re the one who’ll remember this",
     "small enough to see all the way into",
     "the pool keeps nothing and misses nothing",
-    "somewhere, two opposite points agree"
+    "somewhere, two opposite points agree",
+    "the record is the part that stays honest"
   ];
 
   var FONT = "px Charter, 'Iowan Old Style', Palatino, Georgia, serif";
