@@ -147,7 +147,9 @@ test("no purple, violet or indigo anywhere in the site's colours", () => {
     return hue >= 235 && hue <= 320;
   };
   const files = [...CSS, ...HTML, "8192/shell.js", "assets/brand/favicon.svg"];
-  const hits = files.flatMap(f => [...read(f).matchAll(hex)].filter(m => purple(m[1])).map(m => `${f}: ${m[0]}`));
+  // An 8192 edition title in text (">#002 Familiar") is a number, not a colour.
+  const title = (t, m) => /^\d{3}$/.test(m[1]) && t[m.index - 1] === ">";
+  const hits = files.flatMap(f => { const t = read(f); return [...t.matchAll(hex)].filter(m => purple(m[1]) && !title(t, m)).map(m => `${f}: ${m[0]}`); });
   assert.deepEqual(hits, []);
 });
 

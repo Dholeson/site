@@ -13,6 +13,13 @@
   "tokens": 427,
   "cost": 427
  },
+ "critter@1": {
+  "paid_by": "002-familiar",
+  "from": null,
+  "sha256": "e30e83ab438dadbc371a847ea959beb5d497a968ddd0e0a8916e9069225317bc",
+  "tokens": 1658,
+  "cost": 1658
+ },
  "ladder@1": {
   "paid_by": "001-spite",
   "from": null,

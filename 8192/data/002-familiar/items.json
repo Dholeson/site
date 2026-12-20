@@ -1,0 +1,18 @@
+[
+ {"id": "bun", "g": "🍞", "n": "Bun", "k": "food", "v": 25, "p": 5},
+ {"id": "apple", "g": "🍎", "n": "Apple", "k": "food", "v": 20, "p": 4},
+ {"id": "onigiri", "g": "🍙", "n": "Rice ball", "k": "food", "v": 35, "p": 8},
+ {"id": "cheese", "g": "🧀", "n": "Cheese", "k": "food", "v": 30, "p": 7},
+ {"id": "cake", "g": "🍰", "n": "Cake", "k": "food", "v": 60, "p": 18},
+ {"id": "berry", "g": "🍓", "n": "Strawberry", "k": "food", "v": 15, "p": 3},
+ {"id": "ball", "g": "⚽", "n": "Ball", "k": "toy", "v": 20, "p": 15},
+ {"id": "yarn", "g": "🧶", "n": "Yarn", "k": "toy", "v": 25, "p": 20},
+ {"id": "duck", "g": "🦆", "n": "Bath duck", "k": "toy", "v": 30, "p": 30},
+ {"id": "kite", "g": "🪁", "n": "Kite", "k": "toy", "v": 40, "p": 45},
+ {"id": "bow", "g": "🎀", "n": "Bow", "k": "hat", "p": 25},
+ {"id": "tophat", "g": "🎩", "n": "Top hat", "k": "hat", "p": 60},
+ {"id": "flower", "g": "🌼", "n": "Daisy", "k": "hat", "p": 15},
+ {"id": "party", "g": "🥳", "n": "Party face", "k": "hat", "p": 80},
+ {"id": "shroom", "g": "🍄", "n": "Mushroom cap", "k": "hat", "p": 40},
+ {"id": "halo", "g": "😇", "n": "Halo-ish", "k": "hat", "p": 120}
+]
