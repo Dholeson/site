@@ -1,66 +1,28 @@
-// Controller tester: every button, both triggers, rumble, and the sticks.
-//
-// Buttons light up while held and stay marked once they have been pressed, so
-// a full pass is "press everything once". Triggers report how far they travel.
-// The stick plots and the two-second rest test are the old drift tester.
-//
-// Browsers that recognise a controller give it the "standard" mapping: 17
-// buttons in fixed positions (0 bottom face button, 1 right, 2 left, 3 top,
-// 4/5 bumpers, 6/7 triggers, 8 back, 9 start, 10/11 stick clicks, 12-15 d-pad,
-// 16 home) and axes 0-3 for the sticks. Anything else is shown by number.
+// Controller tester: a drawing of the controller that lights up as you press
+// things, a guided test that checks every input in turn
+// (controller-guide.js), live stick plots with a rest test for drift, and a
+// rumble test. Controller types and the drawing are in controller-pads.js.
+
+import { HOME, TYPES, guessType, labelOf, whereOf, drawPad } from "./controller-pads.js";
+import { createGuide, planSteps } from "./controller-guide.js";
 
 const DEADZONE = 0.08;      // below this, most games ignore the stick entirely
 const TRAIL_MAX = 90;
 const SAMPLE_MS = 2000;
 const FULL_PRESS = 0.95;    // a trigger that reaches this has its full travel
 const PRESSED = 0.5;        // an analog button counts as down past this
-const HOME = 16;
-
-// Names for each standard button, by the brand printed on the controller.
-const FAMILIES = {
-  xbox: {
-    name: "Xbox layout",
-    labels: ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "Menu",
-             "L stick", "R stick", "Up", "Down", "Left", "Right", "Xbox", "Share"]
-  },
-  playstation: {
-    name: "PlayStation layout",
-    labels: ["Cross", "Circle", "Square", "Triangle", "L1", "R1", "L2", "R2", "Share", "Options",
-             "L3", "R3", "Up", "Down", "Left", "Right", "PS", "Touchpad"]
-  },
-  nintendo: {
-    name: "Nintendo layout",
-    labels: ["B", "A", "Y", "X", "L", "R", "ZL", "ZR", "Minus", "Plus",
-             "L stick", "R stick", "Up", "Down", "Left", "Right", "Home", "Capture"]
-  }
-};
-
-function familyOf(id) {
-  // Xbox first: "Xbox Wireless Controller" would match Sony's bare name below.
-  if (/045e|xbox|xinput/i.test(id)) return FAMILIES.xbox;
-  if (/054c|playstation|dualshock|dualsense|wireless controller/i.test(id)) return FAMILIES.playstation;
-  if (/057e|nintendo|pro controller|joy-?con/i.test(id)) return FAMILIES.nintendo;
-  // Xbox names are what most other pads (8BitDo, generic XInput) print too.
-  return FAMILIES.xbox;
-}
-
-// Where each standard button sits in the drawing.
-const LAYOUT = {
-  shoulders: { left: [6, 4], right: [5, 7] },
-  dpad: { up: 12, left: 14, right: 15, down: 13 },
-  face: { up: 3, left: 2, right: 1, down: 0 },
-  middle: [8, HOME, 9],
-  clicks: [10, 11]
-};
+const TYPE_KEY = "controller-tester:type:";   // localStorage, per controller name
 
 const state = {
   padIndex: null,
   padId: "",
   padKey: "",           // index and id: two identical pads share an id
   standard: true,
-  count: 0,             // buttons this controller reports
+  count: 17,            // buttons this controller reports
+  type: "xbox",
   pressed: [],          // currently held
   tested: [],           // pressed at least once
+  marks: {},            // the guided test's verdicts: index to "done" or "fail"
   triggerPeak: [0, 0],
   trails: [[], []],
   peak: [0, 0],
@@ -69,30 +31,26 @@ const state = {
 };
 
 const els = {};
-let keys = [];          // the button elements, by index
+let parts = [];         // drawing or grid element for each button, by index
+let fills = [], dots = [];
+let guide;
+
+const $ = id => document.getElementById(id);
 
 export function initControllerTester() {
   for (const id of [
-    "status", "pad-name", "stage", "measure-btn", "reset-btn", "verdict", "no-support",
-    "pad-map", "layout-name", "button-progress", "button-note", "triggers",
-    "rumble-btn", "rumble-note", "results", "copy-btn", "copy-note"
-  ]) els[id] = document.getElementById(id);
+    "status", "pad-name", "stage", "no-support", "type", "type-pick", "type-note",
+    "pad-draw", "raw-map", "triggers", "button-progress", "free-results",
+    "measure-btn", "verdict", "rumble-btn", "rumble-note",
+    "copy-btn", "copy-note", "reset-btn", "guide-start", "guide-copy", "guide-copy-note", "guide-again"
+  ]) els[id] = $(id);
 
-  els.canvases = [document.getElementById("stick-0"), document.getElementById("stick-1")];
+  els.canvases = [$("stick-0"), $("stick-1")];
   els.readouts = [0, 1].map(i => ({
-    x:    document.getElementById(`r${i}-x`),
-    y:    document.getElementById(`r${i}-y`),
-    mag:  document.getElementById(`r${i}-mag`),
-    peak: document.getElementById(`r${i}-peak`),
-    rest: document.getElementById(`r${i}-rest`)
+    x: $(`r${i}-x`), y: $(`r${i}-y`), mag: $(`r${i}-mag`), peak: $(`r${i}-peak`), rest: $(`r${i}-rest`)
   }));
   els.trig = [0, 1].map(i => ({
-    fill:   document.getElementById(`t${i}-fill`),
-    mark:   document.getElementById(`t${i}-peak-mark`),
-    name:   document.getElementById(`t${i}-name`),
-    value:  document.getElementById(`t${i}-value`),
-    peak:   document.getElementById(`t${i}-peak`),
-    status: document.getElementById(`t${i}-status`)
+    name: $(`t${i}-name`), value: $(`t${i}-value`), peak: $(`t${i}-peak`), status: $(`t${i}-status`)
   }));
 
   if (!("getGamepads" in navigator)) {
@@ -100,6 +58,26 @@ export function initControllerTester() {
     els.stage.hidden = true;
     return;
   }
+
+  guide = createGuide({
+    idle: $("guide-idle"), run: $("guide-run"), done: $("guide-done"), idleNote: $("guide-idle-note"),
+    count: $("guide-count"), prompt: $("guide-prompt"), hint: $("guide-hint"), live: $("guide-live"),
+    actions: $("guide-actions"), back: $("guide-back"), stop: $("guide-stop"),
+    verdict: $("guide-verdict"), report: $("guide-report")
+  }, {
+    label: i => labelOf(state.type, i, state.standard),
+    where: i => whereOf(state.type, i, state.standard),
+    standard: () => state.standard,
+    rest: s => state.rest[s] || { offset: 0, jitter: 0, x: 0, y: 0 },
+    setRest: rest => { state.rest = rest; renderVerdict(); },
+    classify,
+    deadzone: DEADZONE,
+    target: setTarget,
+    mark: (i, v) => { if (v) state.marks[i] = v; else delete state.marks[i]; paint(i); },
+    clearMarks: () => { state.marks = {}; state.tested = state.tested.map(() => false); parts.forEach((_, i) => paint(i)); },
+    rumble,
+    done: () => { lastSummary = ""; }
+  });
 
   els.canvases.forEach(fitCanvas);
   window.addEventListener("resize", () => els.canvases.forEach(fitCanvas));
@@ -109,10 +87,34 @@ export function initControllerTester() {
     if (state.padIndex === e.gamepad.index) state.padIndex = null;
   });
 
+  els.type.addEventListener("change", () => {
+    state.type = els.type.value;
+    try { localStorage.setItem(TYPE_KEY + state.padId, state.type); } catch { /* private mode */ }
+    typeNote(true);
+    renderPad();
+    lastSummary = "";
+  });
   els["measure-btn"].addEventListener("click", measureRest);
   els["reset-btn"].addEventListener("click", reset);
-  els["rumble-btn"].addEventListener("click", rumble);
-  els["copy-btn"].addEventListener("click", copyResults);
+  els["rumble-btn"].addEventListener("click", async () => {
+    els["rumble-btn"].disabled = true;
+    const ok = await rumble();
+    els["rumble-note"].textContent = ok
+      ? "You should have felt two different buzzes: a heavy one, then a lighter one."
+      : "This controller didn't accept a rumble from the browser.";
+  });
+  els["copy-btn"].addEventListener("click", () => copyResults(els["copy-note"]));
+  els["guide-copy"].addEventListener("click", () => copyResults(els["guide-copy-note"]));
+  const startGuide = () => {
+    const pad = activePad();
+    if (!pad) return;
+    els["guide-copy-note"].textContent = "";
+    guide.start(planSteps({ standard: state.standard, count: state.count, axes: pad.axes.length, canRumble: canRumble(pad) }),
+      state.pressed.slice());
+  };
+  els["guide-start"].addEventListener("click", startGuide);
+  els["guide-again"].addEventListener("click", startGuide);
+  $("guide-close").addEventListener("click", () => guide.stop(""));
 
   buildMap(null);
   requestAnimationFrame(loop);
@@ -137,17 +139,11 @@ function activePad() {
   return null;
 }
 
-// ---------- the button drawing ----------
-
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-function key(i, label) {
-  return `<span class="key" data-i="${i}">${esc(label)}</span>`;
-}
-
-// Rebuilt whenever a different controller (or none) is in use.
 const keyOf = pad => pad ? `${pad.index}|${pad.id}` : "";
 
+// ---------- the drawing ----------
+
+// Rebuilt whenever a different controller (or none) is in use.
 function buildMap(pad) {
   state.padId = pad ? pad.id : "";
   state.padKey = keyOf(pad);
@@ -155,56 +151,180 @@ function buildMap(pad) {
   state.count = pad ? pad.buttons.length : 17;
   state.pressed = new Array(state.count).fill(false);
   state.tested = new Array(state.count).fill(false);
+  state.marks = {};
   state.triggerPeak = [0, 0];
 
-  if (state.standard) {
-    const fam = pad ? familyOf(pad.id) : FAMILIES.xbox;
-    const name = i => fam.labels[i] ?? `Button ${i}`;
-    const at = (cluster, pos) => key(LAYOUT[cluster][pos], name(LAYOUT[cluster][pos]));
-    const extras = [];
-    for (let i = 17; i < state.count; i++) extras.push(key(i, name(i)));
+  let stored = null;
+  try { stored = pad && localStorage.getItem(TYPE_KEY + pad.id); } catch { /* private mode */ }
+  state.type = stored && TYPES[stored] ? stored : guessType(state.padId);
+  els.type.value = state.type;
+  els["type-pick"].hidden = !state.standard;
+  typeNote(Boolean(stored));
+  renderPad();
+}
 
-    els["pad-map"].className = "pad-map";
-    els["pad-map"].innerHTML = `
-      <div class="pad-row">
-        <div class="pad-pair">${LAYOUT.shoulders.left.map(i => key(i, name(i))).join("")}</div>
-        <div class="pad-pair">${LAYOUT.shoulders.right.map(i => key(i, name(i))).join("")}</div>
-      </div>
-      <div class="pad-body">
-        <div class="cross" aria-label="D-pad">
-          <span class="c-up">${at("dpad", "up")}</span>
-          <span class="c-left">${at("dpad", "left")}</span>
-          <span class="c-right">${at("dpad", "right")}</span>
-          <span class="c-down">${at("dpad", "down")}</span>
-        </div>
-        <div class="pad-middle">${LAYOUT.middle.map(i => key(i, name(i))).join("")}${extras.join("")}</div>
-        <div class="cross" aria-label="Face buttons">
-          <span class="c-up">${at("face", "up")}</span>
-          <span class="c-left">${at("face", "left")}</span>
-          <span class="c-right">${at("face", "right")}</span>
-          <span class="c-down">${at("face", "down")}</span>
-        </div>
-      </div>
-      <div class="pad-row">
-        <div class="pad-pair">${key(10, name(10))}</div>
-        <div class="pad-pair">${key(11, name(11))}</div>
-      </div>`;
-    els["layout-name"].textContent = pad ? fam.name : "";
-    els.trig[0].name.textContent = `Left trigger (${name(6)})`;
-    els.trig[1].name.textContent = `Right trigger (${name(7)})`;
+function typeNote(byHand) {
+  els["type-note"].textContent = !state.padId ? ""
+    : byHand ? "Set by hand for this controller."
+    : /xinput/i.test(state.padId) ? "Anything connected through XInput reports as an Xbox 360 pad, so pick the real type."
+    : "Guessed from the name it reports. Change it if it's wrong.";
+}
+
+function renderPad() {
+  if (state.standard) {
+    els["pad-draw"].innerHTML = drawPad(state.type, state.count);
+    els["pad-draw"].hidden = false;
+    els["raw-map"].hidden = true;
+    parts = [];
+    for (const g of els["pad-draw"].querySelectorAll(".b")) parts[Number(g.dataset.i)] = g;
+    fills = [6, 7].map(i => parts[i] && parts[i].querySelector(".t-fill"));
+    dots = [10, 11].map(i => parts[i] && parts[i].querySelector(".dot"));
+    els.trig[0].name.textContent = `Left trigger (${labelOf(state.type, 6, true)})`;
+    els.trig[1].name.textContent = `Right trigger (${labelOf(state.type, 7, true)})`;
     els.triggers.hidden = false;
   } else {
-    // An unrecognised layout: every button by number, and no trigger bars,
-    // since there's no telling which inputs are triggers.
-    els["pad-map"].className = "pad-map raw";
-    els["pad-map"].innerHTML = pad.buttons.map((_, i) => key(i, `Button ${i}`)).join("");
-    els["layout-name"].textContent = "Layout not recognised: buttons are shown by number";
+    // An unrecognised layout: every button by number, and no trigger
+    // readouts, since there's no telling which inputs are triggers.
+    els["raw-map"].innerHTML = Array.from({ length: state.count },
+      (_, i) => `<span class="key" data-i="${i}">Button ${i}</span>`).join("");
+    els["raw-map"].hidden = false;
+    els["pad-draw"].hidden = true;
+    parts = [...els["raw-map"].querySelectorAll(".key")];
+    fills = []; dots = [];
     els.triggers.hidden = true;
   }
-
-  keys = [];
-  for (const el of els["pad-map"].querySelectorAll(".key")) keys[Number(el.dataset.i)] = el;
+  targetEl = null;
+  parts.forEach((_, i) => paint(i));
 }
+
+// A button's colour: red if the guided test failed it, green once it has
+// worked, yellow while held, and a heavy outline on the one the test is
+// asking for.
+function paint(i) {
+  const el = parts[i];
+  if (!el) return;
+  const mark = state.marks[i];
+  el.classList.toggle("fail", mark === "fail");
+  el.classList.toggle("done", mark !== "fail" && (mark === "done" || (!guide.running() && Boolean(state.tested[i]))));
+  el.classList.toggle("down", Boolean(state.pressed[i]));
+}
+
+let targetEl = null;
+function setTarget(i) {
+  if (targetEl) targetEl.classList.remove("target");
+  targetEl = i === null ? null : parts[i] || null;
+  if (targetEl) targetEl.classList.add("target");
+}
+
+// ---------- every frame ----------
+
+function loop(now) {
+  const pad = activePad();
+
+  if (!pad) {
+    if (state.padKey) {
+      if (guide.running()) guide.stop("The controller disconnected, so the test stopped.");
+      buildMap(null);
+    }
+    els.status.textContent = "Waiting for a controller";
+    els.status.className = "status low";
+    els["pad-name"].textContent = "Plug one in, then press any button on it. Browsers hide controllers until you do.";
+    els["measure-btn"].disabled = true;
+    els["rumble-btn"].disabled = true;
+    els["guide-start"].disabled = true;
+    els.canvases.forEach((cv, i) => draw(cv, 0, 0, i));
+  } else {
+    if (keyOf(pad) !== state.padKey) {
+      if (guide.running()) guide.stop("A different controller took over, so the test stopped.");
+      buildMap(pad);
+    }
+    els.status.textContent = "Connected";
+    els.status.className = "status in";
+    els["pad-name"].textContent = pad.id;
+    els["measure-btn"].disabled = state.sampling || guide.running();
+    els["rumble-btn"].disabled = !canRumble(pad) || guide.running();
+    els["guide-start"].disabled = false;
+
+    const snap = readPad(pad, now);
+    readButtons(snap);
+    if (state.standard) readTriggers(snap);
+    readSticks(snap);
+    guide.frame(snap);
+  }
+
+  renderProgress();
+  requestAnimationFrame(loop);
+}
+
+function readPad(pad, now) {
+  return {
+    now,
+    down: pad.buttons.map(b => b.pressed || b.value > PRESSED),
+    value: pad.buttons.map(b => b.value),
+    axes: [...pad.axes]
+  };
+}
+
+function readButtons(snap) {
+  snap.down.forEach((down, i) => {
+    const changed = down !== state.pressed[i] || (down && !state.tested[i]);
+    state.pressed[i] = down;
+    if (down) state.tested[i] = true;
+    if (changed) paint(i);
+  });
+}
+
+function readTriggers(snap) {
+  [6, 7].forEach((bi, t) => {
+    const v = snap.value[bi] ?? 0;
+    if (v > state.triggerPeak[t]) state.triggerPeak[t] = v;
+    const peak = state.triggerPeak[t];
+    if (fills[t]) {
+      fills[t].setAttribute("y", String(56 - 32 * v));
+      fills[t].setAttribute("height", String(32 * v));
+    }
+    const r = els.trig[t];
+    r.value.textContent = v.toFixed(2);
+    r.peak.textContent = peak.toFixed(2);
+    const s = peak >= FULL_PRESS ? { cls: "in", text: "Full travel" }
+      : peak > 0.05 ? { cls: "low", text: "Press it all the way" }
+      : { cls: "low", text: "Not pressed yet" };
+    r.status.textContent = s.text;
+    r.status.className = `status ${s.cls}`;
+  });
+}
+
+function readSticks(snap) {
+  for (let i = 0; i < 2; i++) {
+    const x = snap.axes[i * 2] ?? 0;
+    const y = snap.axes[i * 2 + 1] ?? 0;
+    const mag = Math.hypot(x, y);
+
+    if (mag > state.peak[i]) state.peak[i] = mag;
+
+    const trail = state.trails[i];
+    trail.push([x, y]);
+    if (trail.length > TRAIL_MAX) trail.shift();
+
+    draw(els.canvases[i], x, y, i);
+
+    const dot = dots[i];
+    if (dot) {
+      dot.setAttribute("cx", String(Number(dot.dataset.cx) + x * 26));
+      dot.setAttribute("cy", String(Number(dot.dataset.cy) + y * 26));
+      dot.classList.toggle("off", mag > DEADZONE);
+    }
+
+    const r = els.readouts[i];
+    r.x.textContent = x.toFixed(3);
+    r.y.textContent = y.toFixed(3);
+    r.mag.textContent = mag.toFixed(3);
+    r.peak.textContent = state.peak[i].toFixed(3);
+    r.rest.textContent = state.rest[i] === null ? "-" : state.rest[i].offset.toFixed(3);
+  }
+}
+
+// ---------- what's been pressed so far ----------
 
 // Buttons that must be pressed for a full pass: all of them but the home
 // button on standard pads, which Windows, Steam and some browsers take for
@@ -218,183 +338,77 @@ function required() {
   return out;
 }
 
-function labelOf(i) {
-  const el = keys[i];
-  return el ? el.textContent : `Button ${i}`;
-}
+const nameOf = i => labelOf(state.type, i, state.standard);
 
-// ---------- every frame ----------
-
-function loop() {
-  const pad = activePad();
-
-  if (!pad) {
-    if (state.padKey) buildMap(null);
-    els.status.textContent = "Waiting for a controller";
-    els.status.className = "status low";
-    els["pad-name"].textContent = "Plug one in, then press any button on it. Browsers hide controllers until you do.";
-    els["measure-btn"].disabled = true;
-    els["rumble-btn"].disabled = true;
-    els.canvases.forEach((cv, i) => draw(cv, 0, 0, i));
-  } else {
-    if (keyOf(pad) !== state.padKey) buildMap(pad);
-    els.status.textContent = "Connected";
-    els.status.className = "status in";
-    els["pad-name"].textContent = pad.id;
-    els["measure-btn"].disabled = state.sampling;
-    els["rumble-btn"].disabled = !canRumble(pad);
-    readButtons(pad);
-    if (state.standard) readTriggers(pad);
-    readSticks(pad);
-  }
-
-  renderProgress();
-  requestAnimationFrame(loop);
-}
-
-function readButtons(pad) {
-  pad.buttons.forEach((b, i) => {
-    const down = b.pressed || b.value > PRESSED;
-    if (down) state.tested[i] = true;
-    if (down !== state.pressed[i]) {
-      state.pressed[i] = down;
-      const el = keys[i];
-      if (el) el.classList.toggle("down", down);
-    }
-    const el = keys[i];
-    if (el && state.tested[i] && !el.classList.contains("done")) el.classList.add("done");
-  });
-}
-
-function readTriggers(pad) {
-  [6, 7].forEach((bi, t) => {
-    const v = pad.buttons[bi] ? pad.buttons[bi].value : 0;
-    if (v > state.triggerPeak[t]) state.triggerPeak[t] = v;
-    const peak = state.triggerPeak[t];
-    const r = els.trig[t];
-    r.fill.style.transform = `scaleX(${v})`;
-    r.mark.style.left = `${peak * 100}%`;
-    r.value.textContent = v.toFixed(2);
-    r.peak.textContent = peak.toFixed(2);
-    const s = triggerStatus(peak);
-    r.status.textContent = s.text;
-    r.status.className = `status ${s.cls}`;
-  });
-}
-
-function triggerStatus(peak) {
-  if (peak >= FULL_PRESS) return { cls: "in", text: "Full travel" };
-  if (peak > 0.05) return { cls: "low", text: "Press it all the way" };
-  return { cls: "low", text: "Not pressed yet" };
-}
-
-function readSticks(pad) {
-  for (let i = 0; i < 2; i++) {
-    const x = pad.axes[i * 2] ?? 0;
-    const y = pad.axes[i * 2 + 1] ?? 0;
-    const mag = Math.hypot(x, y);
-
-    if (mag > state.peak[i]) state.peak[i] = mag;
-
-    const trail = state.trails[i];
-    trail.push([x, y]);
-    if (trail.length > TRAIL_MAX) trail.shift();
-
-    draw(els.canvases[i], x, y, i);
-
-    const r = els.readouts[i];
-    r.x.textContent = x.toFixed(3);
-    r.y.textContent = y.toFixed(3);
-    r.mag.textContent = mag.toFixed(3);
-    r.peak.textContent = state.peak[i].toFixed(3);
-    r.rest.textContent = state.rest[i] === null ? "-" : state.rest[i].offset.toFixed(3);
-  }
-}
-
-// The progress line and results only change when a button is first pressed
-// or a test finishes, so they're rebuilt from a summary string, not every frame.
+// Only rebuilt when something in it changes, not every frame.
 let lastSummary = "";
 
 function renderProgress() {
   const need = required();
   const done = need.filter(i => state.tested[i]);
-  const left = need.filter(i => !state.tested[i]).map(labelOf);
+  const left = need.filter(i => !state.tested[i]).map(nameOf);
   const homeSeen = state.standard && state.count > HOME && state.tested[HOME];
 
-  const summary = JSON.stringify([state.padKey, done.length, homeSeen, state.rest,
+  const summary = JSON.stringify([state.padKey, state.type, done.length, homeSeen, state.rest,
     state.triggerPeak.map(p => p.toFixed(2))]);
   if (summary === lastSummary) return;
   lastSummary = summary;
 
+  const p = els["button-progress"];
   if (!state.padKey) {
-    els["button-progress"].textContent = "Press every button once. Each one stays marked after it works.";
-    els["button-progress"].className = "button-progress";
+    p.textContent = "Press anything on the controller and it lights up in the drawing. Each button stays green once it has worked.";
   } else if (left.length === 0) {
-    els["button-progress"].textContent = `All ${need.length} buttons work.`;
-    els["button-progress"].className = "button-progress status in";
+    p.textContent = `All ${need.length} buttons work.`;
   } else {
-    els["button-progress"].textContent =
-      `${done.length} of ${need.length} buttons work. Still to press: ${left.join(", ")}.`;
-    els["button-progress"].className = "button-progress";
+    p.textContent = `${done.length} of ${need.length} buttons work. Still to press: ${left.join(", ")}.`;
   }
+  p.className = `button-progress${state.padKey && left.length === 0 ? " status in" : ""}`;
 
-  els["button-note"].hidden = !(state.standard && state.padKey);
-  renderResults();
+  els["free-results"].innerHTML = state.padKey
+    ? freeLines().slice(1).map(l => `<li>${esc(l)}</li>`).join("") : "";
+  els["copy-btn"].disabled = !state.padKey || !navigator.clipboard;
 }
 
-// ---------- results ----------
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-function resultLines() {
+function freeLines() {
   const need = required();
-  const left = need.filter(i => !state.tested[i]).map(labelOf);
-  const lines = [];
-
-  lines.push(left.length === 0
+  const left = need.filter(i => !state.tested[i]).map(nameOf);
+  const lines = [left.length === 0
     ? `Buttons: all ${need.length} work`
-    : `Buttons: ${need.length - left.length} of ${need.length} work, not yet pressed: ${left.join(", ")}`);
+    : `Buttons: ${need.length - left.length} of ${need.length} work, not yet pressed: ${left.join(", ")}`];
 
   if (state.standard && state.count > HOME) {
-    lines.push(`${labelOf(HOME)} button: ${state.tested[HOME] ? "works" : "not seen (the system may take it)"}`);
+    lines.push(`${nameOf(HOME)}: ${state.tested[HOME] ? "works" : "not seen (the system may take it)"}`);
   }
-
   if (state.standard) {
     ["Left", "Right"].forEach((side, t) => {
       const p = state.triggerPeak[t];
       lines.push(`${side} trigger: ${p >= FULL_PRESS ? "full travel" : `reached ${p.toFixed(2)}`}`);
     });
   }
-
   ["Left stick", "Right stick"].forEach((label, i) => {
     const r = state.rest[i];
     lines.push(r
       ? `${label}: rest offset ${r.offset.toFixed(3)}, jitter ${r.jitter.toFixed(3)}, ${classify(r.offset, r.jitter).text.toLowerCase()}`
-      : `${label}: rest test not run`);
+      : `${label}: drift not measured`);
   });
-
   return lines;
 }
 
-function renderResults() {
-  if (!state.padKey) {
-    els.results.innerHTML = `<p class="quiet">Connect a controller to start.</p>`;
-    els["copy-btn"].disabled = true;
-    return;
-  }
-  els.results.innerHTML = `<ul class="result-list">${resultLines().map(l => `<li>${esc(l)}</li>`).join("")}</ul>`;
-  els["copy-btn"].disabled = !navigator.clipboard;
-}
-
-async function copyResults() {
+async function copyResults(note) {
+  const type = state.standard ? TYPES[state.type].name : "unrecognised layout";
+  const body = guide.hasReport() ? ["Guided test:", ...guide.text()] : freeLines();
   const text = [
     "Controller test, dhole.dev/projects/controller-tester",
-    `Controller: ${state.padId}`,
-    ...resultLines()
+    `Controller: ${state.padId} (${type})`,
+    ...body
   ].join("\n");
   try {
     await navigator.clipboard.writeText(text);
-    els["copy-note"].textContent = "Copied.";
+    note.textContent = "Copied.";
   } catch {
-    els["copy-note"].textContent = "This browser wouldn't allow copying.";
+    note.textContent = "This browser wouldn't allow copying.";
   }
 }
 
@@ -405,20 +419,18 @@ function canRumble(pad) {
 }
 
 // The strong (low, heavy) motor first, then the weak (high, buzzy) one, so a
-// dead motor on either side is obvious.
+// dead motor on either side is obvious. Resolves false if the browser or the
+// controller refused.
 async function rumble() {
   const pad = activePad();
-  if (!canRumble(pad)) return;
+  if (!canRumble(pad)) return false;
   const act = pad.vibrationActuator;
-  els["rumble-btn"].disabled = true;
-  els["rumble-note"].textContent = "Strong motor...";
   try {
     await act.playEffect("dual-rumble", { duration: 600, strongMagnitude: 1, weakMagnitude: 0 });
-    els["rumble-note"].textContent = "Weak motor...";
     await act.playEffect("dual-rumble", { startDelay: 300, duration: 600, strongMagnitude: 0, weakMagnitude: 1 });
-    els["rumble-note"].textContent = "You should have felt two different buzzes: a heavy one, then a lighter one.";
+    return true;
   } catch {
-    els["rumble-note"].textContent = "This controller didn't accept a rumble from the browser.";
+    return false;
   }
 }
 
@@ -484,25 +496,26 @@ function measureRest() {
   (function sample() {
     const p = activePad();
     if (p) {
-      for (let i = 0; i < 2; i++) {
-        const x = p.axes[i * 2] ?? 0, y = p.axes[i * 2 + 1] ?? 0;
-        samples[i].push(Math.hypot(x, y));
-      }
+      for (let i = 0; i < 2; i++) samples[i].push([p.axes[i * 2] ?? 0, p.axes[i * 2 + 1] ?? 0]);
     }
     if (performance.now() - started < SAMPLE_MS) return requestAnimationFrame(sample);
 
-    for (let i = 0; i < 2; i++) {
-      const s = samples[i];
-      const offset = s.reduce((a, b) => a + b, 0) / (s.length || 1);
-      const jitter = s.length ? Math.max(...s) - Math.min(...s) : 0;
-      state.rest[i] = { offset, jitter };
-    }
+    state.rest = samples.map(xs => {
+      const mags = xs.map(([x, y]) => Math.hypot(x, y));
+      const mean = a => a.reduce((p, q) => p + q, 0) / (a.length || 1);
+      return {
+        offset: mean(mags),
+        jitter: mags.length ? Math.max(...mags) - Math.min(...mags) : 0,
+        x: mean(xs.map(q => q[0])), y: mean(xs.map(q => q[1]))
+      };
+    });
     state.sampling = false;
     renderVerdict();
   })();
 }
 
 function renderVerdict() {
+  if (!state.rest[0] || !state.rest[1]) { els.verdict.innerHTML = ""; return; }
   const rows = ["Left stick", "Right stick"].map((label, i) => {
     const { offset, jitter } = state.rest[i];
     const v = classify(offset, jitter);
@@ -536,12 +549,14 @@ function classify(offset, jitter) {
 // ---------- reset ----------
 
 function reset() {
+  if (guide.running()) guide.stop("");
   state.tested = new Array(state.count).fill(false);
+  state.marks = {};
   state.triggerPeak = [0, 0];
   state.trails = [[], []];
   state.peak = [0, 0];
   state.rest = [null, null];
-  for (const el of keys) if (el) el.classList.remove("done");
+  parts.forEach((_, i) => paint(i));
   els.verdict.innerHTML = "";
   els["rumble-note"].textContent = "";
   els["copy-note"].textContent = "";

@@ -438,7 +438,7 @@ export const work = [
     id: "controller-tester",
     aliases: ["drift-tester"],
     title: "Controller tester",
-    line: "Plug in a gamepad and check every button, both triggers, the rumble and how far the sticks drift.",
+    line: "Plug in a gamepad and run a guided test of every button, trigger and stick, with drift measured.",
     kind: "Tools",
     year: 2026,
     see: { label: "Use it", href: "/projects/controller-tester" },
@@ -447,22 +447,27 @@ export const work = [
     users: "Me as a seller, and buyers who want to know what they're getting.",
     status: "Live",
     problem:
-      "Used controllers get sold as \"tested, works\" because someone pressed a few buttons and wiggled a stick. I wanted a check that covers every input, and a number I could put in a listing.",
+      "Used controllers get sold as \"tested, works\" because someone pressed a few buttons and wiggled a stick. I wanted a check that covers every input, catches the faults a quick press misses, and gives me numbers I could put in a listing.",
     shipped: [
-      "Every button drawn where it sits on the controller and named the way its maker names it: Cross and Circle on a PlayStation pad, A and B on an Xbox one.",
-      "Trigger bars that record how far each trigger travelled, since a worn one often stops short of the end.",
+      "A drawing of the controller with every button where it sits, named the way its maker names it, for Xbox, PlayStation 4 and 5 and Switch Pro pads.",
+      "A guided test that asks for one input at a time and watches everything else meanwhile, then lists what passed and what didn't.",
+      "Trigger readouts that record how far each trigger travelled, since a worn one often stops short of the end.",
       "A live view of both sticks, and a two-second rest test: let go of the sticks and it measures how far off centre they sit and how much they jitter, then compares that with a typical in-game dead zone.",
       "A rumble test that runs each motor on its own, where the browser allows it.",
       "A plain-text summary of the results to paste into a listing or a message."
     ],
     decisions: [
       {
-        title: "The same test for every controller",
-        body: "A measured resting offset is something a buyer can check, and every controller gets exactly the same test."
+        title: "Watch everything while testing one thing",
+        body: "A press that also registers another button, or nudges a stick, points to a short or a worn ribbon cable. Checking each button on its own never shows that, so the guided test watches every other input while it waits."
       },
       {
-        title: "Buttons stay marked once they work",
-        body: "A button lights while it's held and stays marked after, and the page lists the ones still to press. A full check is pressing everything once, with nothing to remember."
+        title: "Pick the controller type by hand",
+        body: "Anything connected through XInput, or remapped by Steam, reports itself as an Xbox 360 pad. The page guesses the type from the name and lets you change it, and remembers the choice for that name."
+      },
+      {
+        title: "The same test for every controller",
+        body: "A measured resting offset is something a buyer can check, and every controller gets exactly the same test."
       },
       {
         title: "The home button doesn't count",
@@ -471,7 +476,7 @@ export const work = [
     ],
     outcome: "Every controller in the store is checked with it first.",
     note: "Needs a controller plugged in.",
-    tags: ["Gamepad API", "Canvas", "No dependencies"]
+    tags: ["Gamepad API", "SVG", "Canvas", "No dependencies"]
   },
 
   {

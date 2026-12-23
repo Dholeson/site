@@ -28,7 +28,7 @@ const CSS = ["assets/base.css", "assets/site.css", "assets/store.css", "8192/she
 // Scripts and data whose strings end up on screen.
 const COPY = [
   "data/work.js", "data/products.js", "assets/store.js", "assets/cart.js", "assets/catalogue.js",
-  "assets/entry/order-complete.js", "projects/chiptune.js", "projects/controller-tester.js",
+  "assets/entry/order-complete.js", "projects/chiptune.js", "projects/controller-tester.js", "projects/controller-pads.js", "projects/controller-guide.js",
   "8192/hub.js", "8192/view.js", "8192/shell.js", "scripts/build-pages.mjs"
 ];
 

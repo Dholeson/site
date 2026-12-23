@@ -38,19 +38,20 @@
 <div><dt>For</dt><dd>Me as a seller, and buyers who want to know what they&#39;re getting.</dd></div>
 <div><dt>Status</dt><dd>Live</dd></div>
 <div><dt>Type</dt><dd>Tools, 2026</dd></div>
-<div><dt>Built with</dt><dd>Gamepad API, Canvas, No dependencies</dd></div>
+<div><dt>Built with</dt><dd>Gamepad API, SVG, Canvas, No dependencies</dd></div>
 </dl>
 </aside>
 <div class="work-body">
 <section>
 <h2>The problem</h2>
-<p>Used controllers get sold as &quot;tested, works&quot; because someone pressed a few buttons and wiggled a stick. I wanted a check that covers every input, and a number I could put in a listing.</p>
+<p>Used controllers get sold as &quot;tested, works&quot; because someone pressed a few buttons and wiggled a stick. I wanted a check that covers every input, catches the faults a quick press misses, and gives me numbers I could put in a listing.</p>
 </section>
 <section>
 <h2>What I built</h2>
 <ul>
-<li>Every button drawn where it sits on the controller and named the way its maker names it: Cross and Circle on a PlayStation pad, A and B on an Xbox one.</li>
-<li>Trigger bars that record how far each trigger travelled, since a worn one often stops short of the end.</li>
+<li>A drawing of the controller with every button where it sits, named the way its maker names it, for Xbox, PlayStation 4 and 5 and Switch Pro pads.</li>
+<li>A guided test that asks for one input at a time and watches everything else meanwhile, then lists what passed and what didn&#39;t.</li>
+<li>Trigger readouts that record how far each trigger travelled, since a worn one often stops short of the end.</li>
 <li>A live view of both sticks, and a two-second rest test: let go of the sticks and it measures how far off centre they sit and how much they jitter, then compares that with a typical in-game dead zone.</li>
 <li>A rumble test that runs each motor on its own, where the browser allows it.</li>
 <li>A plain-text summary of the results to paste into a listing or a message.</li>
@@ -58,10 +59,12 @@
 </section>
 <section>
 <h2>Decisions</h2>
+<h3>Watch everything while testing one thing</h3>
+<p>A press that also registers another button, or nudges a stick, points to a short or a worn ribbon cable. Checking each button on its own never shows that, so the guided test watches every other input while it waits.</p>
+<h3>Pick the controller type by hand</h3>
+<p>Anything connected through XInput, or remapped by Steam, reports itself as an Xbox 360 pad. The page guesses the type from the name and lets you change it, and remembers the choice for that name.</p>
 <h3>The same test for every controller</h3>
 <p>A measured resting offset is something a buyer can check, and every controller gets exactly the same test.</p>
-<h3>Buttons stay marked once they work</h3>
-<p>A button lights while it&#39;s held and stays marked after, and the page lists the ones still to press. A full check is pressing everything once, with nothing to remember.</p>
 <h3>The home button doesn&#39;t count</h3>
 <p>Windows, Steam and some browsers take the home button for themselves, so a page often never sees it. It&#39;s reported when it works but isn&#39;t needed for a pass.</p>
 </section>
