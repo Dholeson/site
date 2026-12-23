@@ -449,7 +449,7 @@ export const work = [
     problem:
       "Used controllers get sold as \"tested, works\" because someone pressed a few buttons and wiggled a stick. I wanted a check that covers every input, catches the faults a quick press misses, and gives me numbers I could put in a listing.",
     shipped: [
-      "A drawing of the controller with every button where it sits, named the way its maker names it, for Xbox, PlayStation 4 and 5 and Switch Pro pads.",
+      "A drawing of the controller with every button where it sits, named the way its maker names it, for Xbox, PlayStation 3, 4 and 5 and Switch Pro pads.",
       "A guided test that asks for one input at a time and watches everything else meanwhile, then lists what passed and what didn't.",
       "Trigger readouts that record how far each trigger travelled, since a worn one often stops short of the end.",
       "A live view of both sticks, and a two-second rest test: let go of the sticks and it measures how far off centre they sit and how much they jitter, then compares that with a typical in-game dead zone.",

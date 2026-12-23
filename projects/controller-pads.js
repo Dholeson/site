@@ -22,6 +22,17 @@ export const TYPES = {
     short: { 10: "LS", 11: "RS", 16: "Xbox" },
     shape: "offset"
   },
+  ps3: {
+    name: "PlayStation 3",
+    labels: ["Cross", "Circle", "Square", "Triangle", "L1", "R1", "L2", "R2", "Select", "Start", "L3", "R3", ...DPAD, "PS button"],
+    short: { 16: "PS" },
+    shape: "level",
+    glyphs: true,
+    // No touchpad, and Select and Start sit side by side in the middle.
+    mid: [[288, 150], [352, 150]],
+    midSize: [24, 12],
+    sixaxis: true          // a Sixaxis looks the same but has no rumble motors
+  },
   ps4: {
     name: "PlayStation 4",
     labels: ["Cross", "Circle", "Square", "Triangle", "L1", "R1", "L2", "R2", "Share", "Options", "L3", "R3", ...DPAD, "PS button", "Touchpad"],
@@ -34,7 +45,14 @@ export const TYPES = {
     labels: ["Cross", "Circle", "Square", "Triangle", "L1", "R1", "L2", "R2", "Create", "Options", "L3", "R3", ...DPAD, "PS button", "Touchpad"],
     short: { 16: "PS" },
     shape: "level",
-    glyphs: true
+    glyphs: true,
+    // Browsers don't report the mute button, so the guided test asks about it.
+    manual: [{
+      ask: "Press the mute button",
+      hint: "The small button below the PS button. Browsers don't report it, so watch its light: it should turn orange, and back off when you press it again.",
+      ok: "The mute button lights up",
+      fail: "The mute button doesn't light up"
+    }]
   },
   switch: {
     name: "Switch Pro",
@@ -64,9 +82,17 @@ export function guessType(id) {
   // Xbox first: "Xbox Wireless Controller" would match Sony's bare name below.
   if (/045e|xbox|xinput/i.test(id)) return "xbox";
   if (/0ce6|0df2|dualsense/i.test(id)) return "ps5";
+  if (/0268|playstation\(r\)3|playstation 3|sixaxis|dualshock 3/i.test(id)) return "ps3";
   if (/054c|playstation|dualshock|wireless controller/i.test(id)) return "ps4";
   if (/057e|nintendo|pro controller|joy-?con/i.test(id)) return "switch";
   return "xbox";
+}
+
+// Buttons worth testing: a standard pad's buttons that this type has. A
+// DualShock 3 picked by hand on a connection that reports a touchpad slot
+// shouldn't be asked to press a touchpad.
+export function usableCount(type, count, standard) {
+  return standard ? Math.min(count, TYPES[type].labels.length) : count;
 }
 
 export function labelOf(type, i, standard) {
@@ -76,7 +102,7 @@ export function labelOf(type, i, standard) {
 
 export function whereOf(type, i, standard) {
   if (!standard) return "";
-  if (i === 17) return WHERE_EXTRA[type];
+  if (i === 17) return WHERE_EXTRA[type] || "";
   return WHERE[i] ?? "";
 }
 
@@ -166,8 +192,8 @@ export function drawPad(type, count) {
   for (const [i, [x, y, w, h]] of Object.entries(arms)) parts.push(group(i, "arm" + missing(i), `D-pad ${name(i)}`, rect(x, y, w, h)));
 
   // The two middle buttons, labelled underneath.
-  const [mw, mh] = g.midSize;
-  g.mid.forEach(([x, y], k) => {
+  const [mw, mh] = t.midSize || g.midSize;
+  (t.mid || g.mid).forEach(([x, y], k) => {
     const i = 8 + k;
     parts.push(group(i, "mid" + missing(i), name(i),
       rect(x - mw / 2, y - mh / 2, mw, mh) + text(x, y + mh / 2 + 12, short(i), "out")));
@@ -180,7 +206,9 @@ export function drawPad(type, count) {
 
   // The extra button: touchpad, share or capture.
   const e = g.extra;
-  if (e.kind === "pad") {
+  if (t.labels.length <= 17) {
+    // nothing there on this controller
+  } else if (e.kind === "pad") {
     const [x, y, w, h] = e.box;
     parts.push(group(17, "extra" + missing(17), name(17), rect(x, y, w, h) +
       text(x + w / 2, y + h / 2, count > 17 ? "Touchpad" : "Touchpad (not reported)", count > 17 ? "in" : "in faint")));

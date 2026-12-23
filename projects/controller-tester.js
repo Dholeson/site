@@ -3,7 +3,7 @@
 // (controller-guide.js), live stick plots with a rest test for drift, and a
 // rumble test. Controller types and the drawing are in controller-pads.js.
 
-import { HOME, TYPES, guessType, labelOf, whereOf, drawPad } from "./controller-pads.js";
+import { HOME, TYPES, guessType, labelOf, whereOf, drawPad, usableCount } from "./controller-pads.js";
 import { createGuide, planSteps } from "./controller-guide.js";
 
 const DEADZONE = 0.08;      // below this, most games ignore the stick entirely
@@ -68,6 +68,7 @@ export function initControllerTester() {
     label: i => labelOf(state.type, i, state.standard),
     where: i => whereOf(state.type, i, state.standard),
     standard: () => state.standard,
+    sixaxis: () => state.standard && Boolean(TYPES[state.type].sixaxis),
     rest: s => state.rest[s] || { offset: 0, jitter: 0, x: 0, y: 0 },
     setRest: rest => { state.rest = rest; renderVerdict(); },
     classify,
@@ -109,8 +110,13 @@ export function initControllerTester() {
     const pad = activePad();
     if (!pad) return;
     els["guide-copy-note"].textContent = "";
-    guide.start(planSteps({ standard: state.standard, count: state.count, axes: pad.axes.length, canRumble: canRumble(pad) }),
-      state.pressed.slice());
+    guide.start(planSteps({
+      standard: state.standard,
+      count: usableCount(state.type, state.count, state.standard),
+      axes: pad.axes.length,
+      canRumble: canRumble(pad),
+      manual: state.standard ? TYPES[state.type].manual || [] : []
+    }), state.pressed.slice());
   };
   els["guide-start"].addEventListener("click", startGuide);
   els["guide-again"].addEventListener("click", startGuide);
@@ -331,7 +337,7 @@ function readSticks(snap) {
 // themselves. Extras past it (touchpad, capture, share) still count.
 function required() {
   const out = [];
-  for (let i = 0; i < state.count; i++) {
+  for (let i = 0; i < usableCount(state.type, state.count, state.standard); i++) {
     if (state.standard && i === HOME) continue;
     out.push(i);
   }

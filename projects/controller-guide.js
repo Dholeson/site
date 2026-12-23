@@ -28,7 +28,7 @@ const COMPASS = ["right", "down-right", "down", "down-left", "left", "up-left", 
 const fmt = n => n.toFixed(2);
 const list = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 
-export function planSteps({ standard, count, axes, canRumble }) {
+export function planSteps({ standard, count, axes, canRumble, manual = [] }) {
   const steps = [{ kind: "rest" }];
   const button = (i, extra) => { if (i < count) steps.push({ kind: "button", i, ...extra }); };
   if (standard) {
@@ -40,6 +40,7 @@ export function planSteps({ standard, count, axes, canRumble }) {
   } else {
     for (let i = 0; i < count; i++) button(i);
   }
+  manual.forEach(m => steps.push({ kind: "manual", ...m }));
   for (const s of [0, 1]) {
     if (axes >= s * 2 + 2) steps.push({ kind: "range", s }, { kind: "centre", s });
   }
@@ -159,10 +160,18 @@ export function createGuide(els, api) {
       setActions([]);
       Object.assign(st, { phase: "wait", samples: [] });
     },
+    manual(step) {
+      api.target(null);
+      prompt(step.ask, step.hint);
+      setActions([["yes", "It did"], ["no", "It didn't"]]);
+    },
     rumble() {
       api.target(null);
-      prompt("Feel for two buzzes", "A heavy one, then a lighter one. Hold the controller.");
-      setActions([["both", "Felt both"], ["one", "Only one"], ["none", "Felt nothing"], ["again", "Play again"]]);
+      const sixaxis = api.sixaxis();
+      prompt("Feel for two buzzes", "A heavy one, then a lighter one. Hold the controller." +
+        (sixaxis ? " A Sixaxis looks like a DualShock 3 but has no motors at all." : ""));
+      setActions([["both", "Felt both"], ["one", "Only one"], ["none", "Felt nothing"], ["again", "Play again"],
+        ...(sixaxis ? [["sixaxis", "It's a Sixaxis"]] : [])]);
       playRumble();
     }
   };
@@ -207,6 +216,9 @@ export function createGuide(els, api) {
       api.mark(10 + step.s, "fail");
       return next();
     }
+    if (a === "yes") { add("ok", step.ok); return next(); }
+    if (a === "no") { add("fail", step.fail); return next(); }
+    if (a === "sixaxis") { add("skip", "Rumble: a Sixaxis has no motors"); return next(); }
     if (a === "again") return playRumble();
     if (a === "both") { add("ok", "Rumble: both motors run"); return next(); }
     if (a === "one") { add("fail", "Rumble: only one motor runs"); return next(); }
@@ -426,6 +438,7 @@ export function createGuide(els, api) {
       next();
     },
 
+    manual() {},
     rumble() {}
   };
 
