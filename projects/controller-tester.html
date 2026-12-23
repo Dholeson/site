@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controller tester / dhole.dev</title>
+<meta name="description" content="Plug in a gamepad and test every button, both triggers, the rumble motors and stick drift, in the browser.">
+<link rel="canonical" href="https://dhole.dev/projects/controller-tester">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dhole.dev">
+<meta property="og:url" content="https://dhole.dev/projects/controller-tester">
+<meta property="og:title" content="Controller tester / dhole.dev">
+<meta property="og:description" content="Test every button, both triggers, the rumble and stick drift on a gamepad. Nothing is uploaded.">
+<meta property="og:image" content="https://dhole.dev/assets/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="module" src="./controller-tester.entry.js"></script>
+</head>
+<body>
+<div class="frame">
+<nav class="topline" aria-label="Site"><a class="home" href="/">dhole.dev</a><a href="/work/controller-tester">About this tool</a></nav>
+
+<header class="demo-head">
+<h1>Controller tester</h1>
+<p class="lede">Plug a controller into this device, press every button, pull both triggers and check the sticks for drift. I run every controller I sell through this first.</p>
+</header>
+
+<main>
+<div class="notice error" id="no-support" hidden>
+<strong>This browser doesn't support the Gamepad API.</strong>
+Try a recent Chrome, Edge or Firefox on a desktop.
+</div>
+
+<div class="stage" id="stage">
+<div class="pad-status">
+<span class="status low" id="status">Waiting for a controller</span>
+<span class="quiet" id="pad-name">Plug one in, then press any button on it.</span>
+</div>
+
+<section class="part" aria-labelledby="h-buttons">
+<h2 id="h-buttons">Buttons</h2>
+<p class="quiet layout-name" id="layout-name"></p>
+<div class="pad-map" id="pad-map"></div>
+<p class="button-progress" id="button-progress" aria-live="polite">Press every button once. Each one stays marked after it works.</p>
+<p class="stage-note" id="button-note" hidden>The home button isn't needed for a pass: Windows, Steam and some browsers take it before this page sees it.</p>
+</section>
+
+<section class="part" id="triggers" aria-labelledby="h-triggers">
+<h2 id="h-triggers">Triggers</h2>
+<div class="trigger-grid">
+<div class="trigger">
+<div class="trigger-head"><span id="t0-name">Left trigger</span><span class="status low" id="t0-status">Not pressed yet</span></div>
+<div class="bar"><span class="bar-fill" id="t0-fill"></span><span class="bar-peak" id="t0-peak-mark"></span></div>
+<div class="readout two">
+<div><span class="k">Now</span><div class="v" id="t0-value">0.00</div></div>
+<div><span class="k">Furthest</span><div class="v" id="t0-peak">0.00</div></div>
+</div>
+</div>
+<div class="trigger">
+<div class="trigger-head"><span id="t1-name">Right trigger</span><span class="status low" id="t1-status">Not pressed yet</span></div>
+<div class="bar"><span class="bar-fill" id="t1-fill"></span><span class="bar-peak" id="t1-peak-mark"></span></div>
+<div class="readout two">
+<div><span class="k">Now</span><div class="v" id="t1-value">0.00</div></div>
+<div><span class="k">Furthest</span><div class="v" id="t1-peak">0.00</div></div>
+</div>
+</div>
+</div>
+<p class="stage-note">Squeeze each trigger all the way down. A worn one often stops short of 1.</p>
+</section>
+
+<section class="part" aria-labelledby="h-sticks">
+<h2 id="h-sticks">Sticks</h2>
+<div class="stick-grid">
+<figure class="stick">
+<figcaption>Left stick</figcaption>
+<canvas id="stick-0" aria-label="Left stick position plot"></canvas>
+<div class="readout">
+<div><span class="k">X</span><div class="v" id="r0-x">0.000</div></div>
+<div><span class="k">Y</span><div class="v" id="r0-y">0.000</div></div>
+<div><span class="k">Distance</span><div class="v" id="r0-mag">0.000</div></div>
+<div><span class="k">Peak</span><div class="v" id="r0-peak">0.000</div></div>
+<div><span class="k">Rest</span><div class="v" id="r0-rest">-</div></div>
+</div>
+</figure>
+
+<figure class="stick">
+<figcaption>Right stick</figcaption>
+<canvas id="stick-1" aria-label="Right stick position plot"></canvas>
+<div class="readout">
+<div><span class="k">X</span><div class="v" id="r1-x">0.000</div></div>
+<div><span class="k">Y</span><div class="v" id="r1-y">0.000</div></div>
+<div><span class="k">Distance</span><div class="v" id="r1-mag">0.000</div></div>
+<div><span class="k">Peak</span><div class="v" id="r1-peak">0.000</div></div>
+<div><span class="k">Rest</span><div class="v" id="r1-rest">-</div></div>
+</div>
+</figure>
+</div>
+
+<div class="stage-controls">
+<button class="button" id="measure-btn" disabled>Measure drift (2 seconds)</button>
+<p class="stage-note">Let go of both sticks before measuring. The dot is green inside the dead zone and red outside it.</p>
+</div>
+
+<div id="verdict"></div>
+</section>
+
+<section class="part" aria-labelledby="h-rumble">
+<h2 id="h-rumble">Rumble</h2>
+<div class="stage-controls">
+<button class="button" id="rumble-btn" disabled>Test rumble</button>
+<p class="stage-note" id="rumble-note" aria-live="polite">Runs the strong motor, then the weak one. The button stays greyed out if this browser can't drive the motors.</p>
+</div>
+</section>
+
+<section class="part" aria-labelledby="h-results">
+<h2 id="h-results">Results</h2>
+<div id="results" aria-live="polite"><p class="quiet">Connect a controller to start.</p></div>
+<div class="stage-controls">
+<button class="button" id="copy-btn" disabled>Copy results</button>
+<button class="button plain" id="reset-btn">Start over</button>
+<p class="stage-note" id="copy-note" aria-live="polite"></p>
+</div>
+</section>
+</div>
+
+<section class="how">
+<h2>How it works</h2>
+<p>The browser reports every button as up or down, and the triggers as a number from 0 to 1. This page reads them on every frame. A button stays marked once it has worked, so a full check is pressing everything once, and a trigger passes when it reaches 0.95.</p>
+<p>Each stick is two axes running from -1 to 1. The plot keeps a short trail, so a stick that glitches now and then leaves a mark instead of flashing past. Measure drift samples for two seconds while the sticks are untouched and reports the average distance from centre, plus the spread. A stick that sits steady at 0.02 is healthy. One that reads 0.15, or swings around, is worn.</p>
+<p>Copy results gives you a plain-text summary to paste into a listing or a message. Nothing is uploaded; it all runs in your browser. The controllers in the <a href="https://store.dhole.dev">store</a> were tested here.</p>
+</section>
+</main>
+
+<footer class="endline"><a href="/">dhole.dev</a>
+<a href="/8192/">8192 Tokens</a>
+<a href="https://store.dhole.dev">Store</a>
+<a href="https://github.com/Dholeson">GitHub</a></footer>
+</div>
+</body>
+</html>

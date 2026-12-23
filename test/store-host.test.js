@@ -193,5 +193,24 @@ test("the returns page quotes the shipping rates the checkout charges", async ()
   }
 });
 
+test("_redirects keeps the drift tester's old addresses working and never loops /x to /x.html", () => {
+  const rules = readFileSync(new URL("../_redirects", import.meta.url), "utf8")
+    .split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#"))
+    .map(l => l.split(/\s+/));
+  const to = Object.fromEntries(rules.map(([from, dest, code]) => [from, `${dest} ${code}`]));
+  // Store listings, labels and old shares link to the drift tester.
+  for (const old of ["/projects/drift-tester", "/projects/drift-tester.html"]) {
+    assert.equal(to[old], "/projects/controller-tester 301", old);
+  }
+  for (const old of ["/work/drift-tester", "/work/drift-tester.html"]) {
+    assert.equal(to[old], "/work/controller-tester 301", old);
+  }
+  for (const f of ["projects/controller-tester.html", "work/controller-tester.html"]) {
+    assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f);
+  }
+  // Cloudflare already serves /x from x.html and 308s /x.html to /x.
+  for (const [from, dest] of rules) assert.notEqual(dest, `${from}.html`, `${from} would redirect forever`);
+});
+
 await run();
 

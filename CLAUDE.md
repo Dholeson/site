@@ -30,7 +30,7 @@ There is no build step. Cloudflare Pages is connected to this repo: merging to
 |---|---|
 | `index.html`, `work/`, `sitemap.xml` | **Generated — don't edit.** `npm run build:pages` writes them from `data/work.js` and `8192/editions.json`: the front page (every project, then every 8192 edition), one page per project, the sitemap |
 | `data/work.js` | Project content, one block per project (fields documented at the top). Edit, then `npm run build:pages` |
-| `projects/` | The demos that run in the browser (`chiptune`, `drift-tester`), each linked from its `work/` page |
+| `projects/` | The demos that run in the browser (`chiptune`, `controller-tester`), each linked from its `work/` page |
 | `projects/discover-cleaner-demo/` | **Generated — don't edit.** The Discover Cleaner web demo, copied from the app's repo by `npm run sync:discover-cleaner` |
 | `scripts/` | `build-pages.mjs` (generated pages), `sync-discover-cleaner.mjs` (the one vendoring script), `8192.mjs` |
 | `store/` | The store's pages (`index`, `product`, `cart`, `order-complete`, `checkout-cancelled`, `returns`, `privacy`, plus its own `robots.txt` and `sitemap.xml`), served at store.dhole.dev. `product?id=ro-0042` renders a bench unit with a photo gallery. `returns` is the shipping and returns policy, linked from every store footer; a test checks its shipping rates against `data/products.js`, so change both together. `privacy` says what the store collects (Stripe, the order records in D1, the copy RefurbOS pulls from `/api/bench/sales` (buyer name, email, ship-to), the carrier, Cloudflare Web Analytics, the cart in localStorage, no cookies): update it if any of that changes |

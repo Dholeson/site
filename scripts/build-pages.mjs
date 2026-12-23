@@ -221,7 +221,7 @@ export function renderSitemap({ work, editions }) {
   const paths = [
     "/",
     ...work.map(w => `/work/${w.id}`),
-    "/projects/drift-tester",
+    "/projects/controller-tester",
     "/projects/chiptune",
     "/projects/discover-cleaner-demo/",
     "/8192/",

@@ -22,13 +22,13 @@ const inDir = (dir, ext) => readdirSync(join(ROOT, dir)).filter(f => f.endsWith(
 
 const HTML = [
   "index.html", "404.html", ...inDir("work", ".html"), ...inDir("store", ".html"),
-  "projects/chiptune.html", "projects/drift-tester.html", "8192/index.html", "8192/view.html"
+  "projects/chiptune.html", "projects/controller-tester.html", "8192/index.html", "8192/view.html"
 ];
 const CSS = ["assets/base.css", "assets/site.css", "assets/store.css", "8192/shell.css"];
 // Scripts and data whose strings end up on screen.
 const COPY = [
   "data/work.js", "data/products.js", "assets/store.js", "assets/cart.js", "assets/catalogue.js",
-  "assets/entry/order-complete.js", "projects/chiptune.js", "projects/drift-tester.js",
+  "assets/entry/order-complete.js", "projects/chiptune.js", "projects/controller-tester.js",
   "8192/hub.js", "8192/view.js", "8192/shell.js", "scripts/build-pages.mjs"
 ];
 

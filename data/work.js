@@ -422,7 +422,7 @@ export const work = [
       },
       {
         title: "Measurements in the listings",
-        body: "Used-controller listings quote readings from my drift tester instead of \"works great\"."
+        body: "Used-controller listings quote readings from my controller tester instead of \"works great\"."
       },
       {
         title: "Writing down the gap and launching anyway",
@@ -435,26 +435,38 @@ export const work = [
   },
 
   {
-    id: "drift-tester",
-    title: "Controller drift tester",
-    line: "Plug in a gamepad and get a number for how far its sticks wander at rest.",
+    id: "controller-tester",
+    aliases: ["drift-tester"],
+    title: "Controller tester",
+    line: "Plug in a gamepad and check every button, both triggers, the rumble and how far the sticks drift.",
     kind: "Tools",
     year: 2026,
-    see: { label: "Use it", href: "/projects/drift-tester" },
-    pitch: "Plug in a gamepad and get a measured number for how far its sticks wander when you let go.",
+    see: { label: "Use it", href: "/projects/controller-tester" },
+    pitch: "Plug in a gamepad and check every input on it, with a measured number for how far its sticks wander when you let go.",
     role: "Solo: concept, direction and testing. AI coding agents wrote most of the code.",
     users: "Me as a seller, and buyers who want to know what they're getting.",
     status: "Live",
     problem:
-      "Used controllers get sold as \"no drift\" because someone wiggled the stick and shrugged. I wanted a number I could put in a listing.",
+      "Used controllers get sold as \"tested, works\" because someone pressed a few buttons and wiggled a stick. I wanted a check that covers every input, and a number I could put in a listing.",
     shipped: [
-      "A live view of both sticks.",
-      "A two-second rest test: let go of the sticks and it measures how far off centre they sit and how much they jitter, then compares that with a typical in-game dead zone."
+      "Every button drawn where it sits on the controller and named the way its maker names it: Cross and Circle on a PlayStation pad, A and B on an Xbox one.",
+      "Trigger bars that record how far each trigger travelled, since a worn one often stops short of the end.",
+      "A live view of both sticks, and a two-second rest test: let go of the sticks and it measures how far off centre they sit and how much they jitter, then compares that with a typical in-game dead zone.",
+      "A rumble test that runs each motor on its own, where the browser allows it.",
+      "A plain-text summary of the results to paste into a listing or a message."
     ],
     decisions: [
       {
         title: "The same test for every controller",
         body: "A measured resting offset is something a buyer can check, and every controller gets exactly the same test."
+      },
+      {
+        title: "Buttons stay marked once they work",
+        body: "A button lights while it's held and stays marked after, and the page lists the ones still to press. A full check is pressing everything once, with nothing to remember."
+      },
+      {
+        title: "The home button doesn't count",
+        body: "Windows, Steam and some browsers take the home button for themselves, so a page often never sees it. It's reported when it works but isn't needed for a pass."
       }
     ],
     outcome: "Every controller in the store is checked with it first.",

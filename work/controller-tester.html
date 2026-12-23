@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Controller drift tester / dhole.dev</title>
-<meta name="description" content="Plug in a gamepad and get a measured number for how far its sticks wander when you let go.">
-<link rel="canonical" href="https://dhole.dev/work/drift-tester">
+<title>Controller tester / dhole.dev</title>
+<meta name="description" content="Plug in a gamepad and check every input on it, with a measured number for how far its sticks wander when you let go.">
+<link rel="canonical" href="https://dhole.dev/work/controller-tester">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
@@ -13,9 +13,9 @@
 <link rel="stylesheet" href="/assets/site.css">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="dhole.dev">
-<meta property="og:url" content="https://dhole.dev/work/drift-tester">
-<meta property="og:title" content="Controller drift tester / dhole.dev">
-<meta property="og:description" content="Plug in a gamepad and get a measured number for how far its sticks wander when you let go.">
+<meta property="og:url" content="https://dhole.dev/work/controller-tester">
+<meta property="og:title" content="Controller tester / dhole.dev">
+<meta property="og:description" content="Plug in a gamepad and check every input on it, with a measured number for how far its sticks wander when you let go.">
 <meta property="og:image" content="https://dhole.dev/assets/brand/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -26,9 +26,9 @@
 <nav class="topline" aria-label="Site"><a class="home" href="/">dhole.dev</a><a href="/#projects">All projects</a></nav>
 <main class="work">
 <header class="work-head">
-<h1>Controller drift tester</h1>
-<p class="lede">Plug in a gamepad and get a measured number for how far its sticks wander when you let go.</p>
-<p class="actions"><a class="button" href="/projects/drift-tester">Use it</a></p>
+<h1>Controller tester</h1>
+<p class="lede">Plug in a gamepad and check every input on it, with a measured number for how far its sticks wander when you let go.</p>
+<p class="actions"><a class="button" href="/projects/controller-tester">Use it</a></p>
 </header>
 
 <div class="work-grid">
@@ -44,19 +44,26 @@
 <div class="work-body">
 <section>
 <h2>The problem</h2>
-<p>Used controllers get sold as &quot;no drift&quot; because someone wiggled the stick and shrugged. I wanted a number I could put in a listing.</p>
+<p>Used controllers get sold as &quot;tested, works&quot; because someone pressed a few buttons and wiggled a stick. I wanted a check that covers every input, and a number I could put in a listing.</p>
 </section>
 <section>
 <h2>What I built</h2>
 <ul>
-<li>A live view of both sticks.</li>
-<li>A two-second rest test: let go of the sticks and it measures how far off centre they sit and how much they jitter, then compares that with a typical in-game dead zone.</li>
+<li>Every button drawn where it sits on the controller and named the way its maker names it: Cross and Circle on a PlayStation pad, A and B on an Xbox one.</li>
+<li>Trigger bars that record how far each trigger travelled, since a worn one often stops short of the end.</li>
+<li>A live view of both sticks, and a two-second rest test: let go of the sticks and it measures how far off centre they sit and how much they jitter, then compares that with a typical in-game dead zone.</li>
+<li>A rumble test that runs each motor on its own, where the browser allows it.</li>
+<li>A plain-text summary of the results to paste into a listing or a message.</li>
 </ul>
 </section>
 <section>
 <h2>Decisions</h2>
 <h3>The same test for every controller</h3>
 <p>A measured resting offset is something a buyer can check, and every controller gets exactly the same test.</p>
+<h3>Buttons stay marked once they work</h3>
+<p>A button lights while it&#39;s held and stays marked after, and the page lists the ones still to press. A full check is pressing everything once, with nothing to remember.</p>
+<h3>The home button doesn&#39;t count</h3>
+<p>Windows, Steam and some browsers take the home button for themselves, so a page often never sees it. It&#39;s reported when it works but isn&#39;t needed for a pass.</p>
 </section>
 
 <section>
