@@ -36,6 +36,8 @@ const FAMILIES = {
 };
 
 function familyOf(id) {
+  // Xbox first: "Xbox Wireless Controller" would match Sony's bare name below.
+  if (/045e|xbox|xinput/i.test(id)) return FAMILIES.xbox;
   if (/054c|playstation|dualshock|dualsense|wireless controller/i.test(id)) return FAMILIES.playstation;
   if (/057e|nintendo|pro controller|joy-?con/i.test(id)) return FAMILIES.nintendo;
   // Xbox names are what most other pads (8BitDo, generic XInput) print too.
@@ -54,6 +56,7 @@ const LAYOUT = {
 const state = {
   padIndex: null,
   padId: "",
+  padKey: "",           // index and id: two identical pads share an id
   standard: true,
   count: 0,             // buttons this controller reports
   pressed: [],          // currently held
@@ -143,8 +146,11 @@ function key(i, label) {
 }
 
 // Rebuilt whenever a different controller (or none) is in use.
+const keyOf = pad => pad ? `${pad.index}|${pad.id}` : "";
+
 function buildMap(pad) {
   state.padId = pad ? pad.id : "";
+  state.padKey = keyOf(pad);
   state.standard = !pad || pad.mapping === "standard";
   state.count = pad ? pad.buttons.length : 17;
   state.pressed = new Array(state.count).fill(false);
@@ -200,12 +206,13 @@ function buildMap(pad) {
   for (const el of els["pad-map"].querySelectorAll(".key")) keys[Number(el.dataset.i)] = el;
 }
 
-// Buttons that must be pressed for a full pass. The home button is left out
-// on standard pads: Windows, Steam and some browsers take it for themselves.
+// Buttons that must be pressed for a full pass: all of them but the home
+// button on standard pads, which Windows, Steam and some browsers take for
+// themselves. Extras past it (touchpad, capture, share) still count.
 function required() {
   const out = [];
   for (let i = 0; i < state.count; i++) {
-    if (state.standard && i >= HOME) continue;
+    if (state.standard && i === HOME) continue;
     out.push(i);
   }
   return out;
@@ -222,7 +229,7 @@ function loop() {
   const pad = activePad();
 
   if (!pad) {
-    if (state.padId) buildMap(null);
+    if (state.padKey) buildMap(null);
     els.status.textContent = "Waiting for a controller";
     els.status.className = "status low";
     els["pad-name"].textContent = "Plug one in, then press any button on it. Browsers hide controllers until you do.";
@@ -230,7 +237,7 @@ function loop() {
     els["rumble-btn"].disabled = true;
     els.canvases.forEach((cv, i) => draw(cv, 0, 0, i));
   } else {
-    if (pad.id !== state.padId) buildMap(pad);
+    if (keyOf(pad) !== state.padKey) buildMap(pad);
     els.status.textContent = "Connected";
     els.status.className = "status in";
     els["pad-name"].textContent = pad.id;
@@ -314,12 +321,12 @@ function renderProgress() {
   const left = need.filter(i => !state.tested[i]).map(labelOf);
   const homeSeen = state.standard && state.count > HOME && state.tested[HOME];
 
-  const summary = JSON.stringify([state.padId, done.length, homeSeen, state.rest,
-    state.triggerPeak.map(p => p >= FULL_PRESS)]);
+  const summary = JSON.stringify([state.padKey, done.length, homeSeen, state.rest,
+    state.triggerPeak.map(p => p.toFixed(2))]);
   if (summary === lastSummary) return;
   lastSummary = summary;
 
-  if (!state.padId) {
+  if (!state.padKey) {
     els["button-progress"].textContent = "Press every button once. Each one stays marked after it works.";
     els["button-progress"].className = "button-progress";
   } else if (left.length === 0) {
@@ -331,7 +338,7 @@ function renderProgress() {
     els["button-progress"].className = "button-progress";
   }
 
-  els["button-note"].hidden = !(state.standard && state.padId);
+  els["button-note"].hidden = !(state.standard && state.padKey);
   renderResults();
 }
 
@@ -368,7 +375,7 @@ function resultLines() {
 }
 
 function renderResults() {
-  if (!state.padId) {
+  if (!state.padKey) {
     els.results.innerHTML = `<p class="quiet">Connect a controller to start.</p>`;
     els["copy-btn"].disabled = true;
     return;
