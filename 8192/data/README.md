@@ -35,3 +35,5 @@ cope with it missing or failing to load.
   shows `h` as a hint until then. The familiar only ever reads other saves.
 - `001-spite/buddy.json`: Spite's rating and achievements, and five hats
   earned by Spite achievements.
+- `003-sand/buddy.json`: how many different days you've come back to
+  Sand. Its lines are in `talk.json` (`page` is `003-sand`).

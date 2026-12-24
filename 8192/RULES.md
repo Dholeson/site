@@ -1,6 +1,6 @@
 # 8192 Tokens — rules
 
-Rules version: 3
+Rules version: 4
 
 One small, interesting thing per edition, built for the browser, in at most
 **8,192 tokens** of source. These rules are the source of truth for the series;
@@ -111,6 +111,10 @@ it must stay out of the way: taps pass through it, it sits clear of the
 badge bar, and it adds nothing to the page but its own shadow-rooted element. #002 Familiar is
 the companion.
 
+An edition with controls along the bottom may move the companion up with CSS
+on its host element (the `body > div` without `data-8192-shell`), so it
+doesn't stand on the buttons. Move it, don't hide it.
+
 ## Editions and kit drops
 
 - **Editions** are `8192/001-slug/`, numbered, not dated. Numbers are the
@@ -149,3 +153,6 @@ the companion.
   write them; companions (the shell loads one edition's script on every
   page, paid for by that edition). #002 Familiar reads Spite's save through
   `001-spite/buddy.json` and follows you around the site.
+- **v4** (2026-12-24): an edition may move the companion clear of its own
+  bottom controls. On a phone, #002 Familiar follows your thumb, so in #003
+  Sand it stood on whichever button you were reaching for.
