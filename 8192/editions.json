@@ -36,5 +36,23 @@
   ],
   "date": "2026-12-20",
   "rules": 3
+ },
+ {
+  "id": "003-sand",
+  "kind": "edition",
+  "title": "#003 Sand",
+  "blurb": "The falling-sand toy from the old internet, except yours is still there when you come back.",
+  "counter": "o200k_base",
+  "budget": 8192,
+  "own": 3514,
+  "inherited": 191,
+  "introduces": [
+   "grains@1"
+  ],
+  "uses": [
+   "ladder@1"
+  ],
+  "date": "2026-12-24",
+  "rules": 4
  }
 ]

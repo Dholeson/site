@@ -51,6 +51,26 @@ test("the shell pages load no inline script and reference only files that exist"
   }
 });
 
+section("8192: the kit");
+
+test("grains@1: a closed cup loses nothing, settles by weight, and packs back exactly", async () => {
+  const { box } = await import("../8192/kit/grains@1.js");
+  let n = 1;
+  const b = box(30, 40, undefined, () => (n = n * 16807 % 2147483647) / 2147483647);
+  for (let i = 0; i < b.g.length; i++) {
+    const x = i % 30, y = i / 30 | 0;
+    b.g[i] = y > 37 || x < 2 || x > 27 ? 1 : y < 20 ? 0 : y < 26 ? 2 : y < 32 ? 3 : 6;
+  }
+  const count = k => b.g.filter(v => v === k).length, before = [2, 3, 6].map(count);
+  for (let i = 0; i < 2000; i++) b.step();
+  assert.deepEqual([2, 3, 6].map(count), before);
+  const depth = k => b.g.reduce((a, v, i) => a + (v === k ? i / 30 | 0 : 0), 0) / count(k);
+  assert.ok(depth(2) > depth(3) && depth(3) > depth(6), "sand under water under oil");
+  const c = box(30, 40);
+  c.unpack(b.pack());
+  assert.deepEqual(c.g, b.g);
+});
+
 section("8192: counting");
 
 test("token lengths slice the source back together exactly, emoji and accents included", () => {

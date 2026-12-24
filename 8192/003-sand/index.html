@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>#003 Sand</title>
+<meta name="description" content="The falling-sand toy from the old internet, except yours is still there when you come back.">
+<style>
+body{margin:0;height:100svh;display:flex;flex-direction:column;background:#1b1b1b;color:#ccc;font:13px system-ui;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+main{flex:1;min-height:0;position:relative;display:grid;place-content:center}
+canvas{background:#000;image-rendering:pixelated;cursor:crosshair;touch-action:none}
+time{position:absolute;left:6px;bottom:4px;font-size:11px;color:#777;pointer-events:none}
+nav{display:flex;flex-wrap:wrap;justify-content:center;padding:4px 4px 46px}
+nav div{display:flex;flex:1 1 340px;max-width:480px}
+button{all:unset;flex:1;height:42px;text-align:center;cursor:pointer;border-bottom:3px solid transparent;-webkit-tap-highlight-color:transparent}
+button[aria-pressed=true]{color:#fff;background:#333;border-color:currentColor}
+button:focus-visible{outline:2px solid #fff}
+i{display:block;width:16px;height:16px;margin:4px auto 2px;box-shadow:0 0 0 1px #666}
+#size i{border-radius:50%;background:#ccc;box-shadow:none;margin:auto}
+/* The familiar walks on top of the buttons' row, not over it. */
+body>div:not([data-8192-shell]){position:fixed;inset:0;pointer-events:none;transform:translateY(var(--up))}
+</style>
+<main><canvas></canvas><time></time></main>
+<nav><div id="kind"></div><div id="size"></div></nav>
+<script type="module" src="sand.js"></script>
+<script src="/8192/shell.js" defer></script>
