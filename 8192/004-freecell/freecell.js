@@ -128,8 +128,8 @@ $("form").onsubmit = e => {
 };
 onkeydown = e => { if (e.key == "z" && (e.ctrlKey || e.metaKey)) e.preventDefault(), undo(); };
 
-// Drag a card, or tap it and then where it goes. Tap twice to send it home
-// or to an empty cell. A buried card brings the ordered run on top of it.
+// Drag a card, or tap it and then where it goes. Tap twice and it
+// picks a place itself. A buried card brings the ordered run on top of it.
 const xy = e => { const r = main.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 function pile([x, y]) {
   if (y > top() - 6) return 8 + Math.max(0, Math.min(7, x / (W * 7.75 / 7) | 0));
@@ -177,8 +177,12 @@ main.onpointerup = main.onpointercancel = e => {
   const to = pile(q);
   if (tap.p == p && now - tap.t < 350) {
     tap = {};
-    const to = [4, 5, 6, 7, 0, 1, 2, 3].find(to => p > 3 || to > 3 ? can(T, p, 1, to) : 0);
-    if (to != null && n) return move([p, 1, to]);
+    if (n) {
+      const to = best(p, n);
+      if (to != null) return move([p, n, to]);
+      sel = 0; draw();
+      return full(p, n, [...T.keys()]) || say("Nowhere for that to go.");
+    }
   }
   tap = { p, t: now };
   if (sel && sel[0] != to) {
@@ -188,9 +192,16 @@ main.onpointerup = main.onpointercancel = e => {
   sel = sel && sel[0] == p && sel[1] == n ? 0 : n && [p, n];
   draw();
 };
+// Where a double tap goes: home, else onto a card, else to a cell if it's one
+// card out of a column, else to an empty column (unless that changes nothing).
+function best(p, n) {
+  const ok = to => can(T, p, n, to), cols = [8, 9, 10, 11, 12, 13, 14, 15];
+  return [4, 5, 6, 7].find(ok) ?? cols.find(to => T[to].length && ok(to))
+    ?? (p > 7 ? [0, 1, 2, 3].find(ok) : null) ?? (p < 4 || n < T[p].length ? cols.find(ok) : null);
+}
 // Right place, too many cards: say so, since it looks like a legal move.
 function full(p, n, near) {
-  const to = near.find(to => fits(T, p, n, to));
+  const to = near.find(to => fits(T, p, n, to) && !can(T, p, n, to));
   if (to != null) say(`That's ${n} cards. You have room to move ${room(T, to)}.`);
   return to != null;
 }
