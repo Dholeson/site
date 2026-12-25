@@ -30,9 +30,9 @@
  "freecell@1": {
   "paid_by": "004-freecell",
   "from": null,
-  "sha256": "529a6f3818c030654b017ad508c3ea7c81c69cb933877c361c781887e20d3568",
-  "tokens": 1764,
-  "cost": 1764
+  "sha256": "c4d17e5e855c2ec27f45b435da46dc02cb11c9b5f7e915dc0b6f101bd4c386d4",
+  "tokens": 1981,
+  "cost": 1981
  },
  "grains@1": {
   "paid_by": "003-sand",

@@ -62,7 +62,7 @@
   "blurb": "The numbered deals from the old Windows game, with a Finish button for once the hard part is over.",
   "counter": "o200k_base",
   "budget": 8192,
-  "own": 6287,
+  "own": 6513,
   "inherited": 191,
   "introduces": [
    "cards@1",
@@ -72,6 +72,7 @@
    "ladder@1"
   ],
   "date": "2026-12-25",
-  "rules": 4
+  "patched": "2026-12-25",
+  "rules": 5
  }
 ]

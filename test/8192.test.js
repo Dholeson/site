@@ -102,6 +102,19 @@ test("cards@1 and freecell@1: Windows' numbered deals, and a Finish that never l
   assert.ok(F.easy(t));
   t[0] = col("KS"); t[1] = col("KC");
   assert.ok(!F.easy(t), "six isn't enough room, whatever is buried");
+
+  // Stuck: 5D can hop between two black sixes for ever, and that's not a game...
+  const lay = (cells, ...cols) => [...Array.from({ length: 4 }, (_, i) => cells[i] ? col(cells[i]) : []), [], [], [], [], ...cols.map(col)];
+  const cells = ["KS", "KC", "QS", "QC"];
+  const hop = under => lay(cells, `${under} 6S 5D`, "2C 6C", "2D 9S", "2H 9C", "3H 9H", "3D 9D", "3S JS", "3C JC");
+  assert.ok(F.can(hop("AH"), 8, 1, 9), "the hop is legal");
+  assert.ok(F.stuck(hop("AH")));
+  // ...unless what it leaves behind can go home, or it was sitting on a buried card.
+  const home = hop("AH");
+  home[7] = col("AS 2S 3S 4S 5S");
+  assert.ok(!F.stuck(home));
+  assert.ok(!F.stuck(lay(cells, "AH 8S 5D", "2C 6C", "2D 9S", "2H 9C", "3H 9H", "3D 9D", "3S JS", "3C JC")));
+  assert.ok(!F.stuck(lay(cells.slice(1), "AH 6S 5D", "2C 6C", "2D 9S", "2H 9C", "3H 9H", "3D 9D", "3S JS", "3C JC")), "a free cell is a way on");
 });
 
 section("8192: counting");
@@ -172,12 +185,15 @@ test("a kit module used by a later edition follows its own kit imports", () => {
   assert.deepEqual(K.seal(r, "8192/001-a").introduces, ["osc@1", "synth@1"]);
 });
 
-test("a sealed edition or banked module that changes is caught, and resealing is refused", () => {
+test("a sealed edition or banked module that changes is caught, and resealing is refused once the next has shipped", () => {
   const r = scratch();
   put(r, "8192/kit/k@1.js", "export const k = 1;\n");
   put(r, "8192/001-a/index.html", page("A"));
   put(r, "8192/001-a/app.js", 'import "/8192/kit/k@1.js";\n');
   K.seal(r, "8192/001-a");
+  put(r, "8192/002-b/index.html", page("B"));
+  put(r, "8192/002-b/app.js", "1;\n");
+  K.seal(r, "8192/002-b");
   put(r, "8192/001-a/app.js", 'import "/8192/kit/k@1.js";\n// one more line\n');
   put(r, "8192/001-a/extra.js", "1;\n");
   put(r, "8192/kit/k@1.js", "export const k = 2;\n");
@@ -185,7 +201,30 @@ test("a sealed edition or banked module that changes is caught, and resealing is
   assert.match(p, /001-a\/app\.js: changed after sealing/);
   assert.match(p, /001-a\/extra\.js: added after sealing/);
   assert.match(p, /kit k@1: changed after it was banked \(make k@2 instead\)/);
-  assert.throws(() => K.seal(r, "8192/001-a"), /already sealed/);
+  assert.throws(() => K.seal(r, "8192/001-a"), /already sealed: 002-b has shipped since/);
+});
+
+test("grace period: the newest edition can be patched and resealed, but not a kit module something else runs on", () => {
+  const r = scratch();
+  put(r, "8192/kit/k@1.js", "export const k = 1;\n");
+  put(r, "8192/001-a/index.html", page("A"));
+  put(r, "8192/001-a/app.js", 'import "/8192/kit/k@1.js";\n');
+  K.seal(r, "8192/001-a", "2026-12-18");
+  put(r, "8192/001-a/app.js", 'import "/8192/kit/k@1.js";\n// patched\n');
+  put(r, "8192/kit/k@1.js", "export const k = 2;\n");
+  assert.notDeepEqual(K.check(r), [], "a patch still needs a new seal");
+  const rec = K.seal(r, "8192/001-a", "2026-12-20");
+  assert.equal(rec.date, "2026-12-18");
+  assert.equal(rec.patched, "2026-12-20");
+  assert.deepEqual(K.check(r), []);
+  // A kit drop doesn't end the edition's grace period, but it can hold on to a module.
+  put(r, "8192/k01-b/index.html", page("B"));
+  put(r, "8192/k01-b/app.js", 'import "/8192/kit/k@1.js";\n');
+  K.seal(r, "8192/k01-b");
+  put(r, "8192/001-a/app.js", 'import "/8192/kit/k@1.js";\n// patched twice\n');
+  K.seal(r, "8192/001-a");
+  put(r, "8192/kit/k@1.js", "export const k = 3;\n");
+  assert.throws(() => K.seal(r, "8192/001-a"), /k01-b runs on kit k@1/);
 });
 
 test("over budget, inline scripts, binary files and bad folder names are refused", () => {

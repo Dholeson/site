@@ -53,12 +53,15 @@ function look(t) {
   $("input").value = S.n;
   $("#undo").disabled = $("#again").disabled = !S.m.length || w || busy;
   $("#go").disabled = 1;
-  say(t || (w ? `Deal ${S.n} beaten. ${record()}.` : S.m.length ? stuck(T) ? "No moves left. Undo a few?" : ""
+  say(t || (w ? `Deal ${S.n} beaten. ${record()}.` : S.m.length ? ""
     : S.n == 11982 ? "The one deal nobody can win. Good luck." : S.won.includes(S.n) ? "You've beaten this one before."
     : S.won[0] ? record() : "Drag a card, or tap it and then where it goes."));
-  // The search can take a moment, so it waits until the card has landed.
+  // The searches can take a moment, so they wait until the card has landed.
   clearTimeout(look.t);
-  if (!w && !busy) look.t = setTimeout(() => { if (easy(T) || over(T)) $("#go").disabled = !(line = solve(T)); }, 250);
+  if (!w && !busy) look.t = setTimeout(() => {
+    if (easy(T) || over(T)) $("#go").disabled = !(line = solve(T));
+    else if (stuck(T)) say("No move left gets you anywhere. Undo a few?");
+  }, 250);
 }
 function keep() {
   if (won(T) && !S.done) {

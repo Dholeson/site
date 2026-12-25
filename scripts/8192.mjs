@@ -3,6 +3,7 @@
 //
 //   node scripts/8192.mjs count 8192/001-slug        report only, writes nothing
 //   node scripts/8192.mjs seal  8192/001-slug [--date YYYY-MM-DD]
+//                                                    (again, to patch the newest one)
 //   node scripts/8192.mjs check                      verify every sealed edition
 //
 // Counting uses o200k_base (gpt-tokenizer). Claude's own tokenizer can't be
@@ -142,11 +143,26 @@ export function measure(root, dirArg) {
     counter: COUNTER, budget: BUDGET, own, inherited, files, introduces: introduces.map(k => k.name), uses, _kit: introduces };
 }
 
+// Why a sealed edition can't be patched, or "" if it still can. The grace
+// period (RULES v5): only the newest of its kind, and only kit modules that
+// nothing else runs on.
+function closed(root, m) {
+  const rest = editions(root).filter(e => e.id !== m.id), kit = readJSON(join(root, "8192/kit/kit.json"), {});
+  const next = rest.find(e => e.kind === m.kind && e.id > m.id);
+  if (next) return `${next.id} has shipped since, so it never changes`;
+  for (const k of m._kit) {
+    const user = kit[k.name] && kit[k.name].sha256 !== k.sha256 && rest.find(e => e.uses.includes(k.name));
+    if (user) return `${user.id} runs on kit ${k.name}, so that module can't change`;
+  }
+  return "";
+}
+
 export function seal(root, dirArg, date) {
   const m = measure(root, dirArg);
   if (m.own > BUDGET) throw new Error(`${m.id} is ${m.own} tokens, over the ${BUDGET} budget by ${m.own - BUDGET}`);
   const dir = resolve(root, dirArg);
-  if (existsSync(join(dir, "tokens.json"))) throw new Error(`${m.id} is already sealed; shipped editions never change`);
+  const old = readJSON(join(dir, "tokens.json"), null), why = old && closed(root, m);
+  if (why) throw new Error(`${m.id} is already sealed: ${why}`);
   const kitPath = join(root, "8192/kit/kit.json");
   const kit = readJSON(kitPath, {});
   for (const k of m._kit) {
@@ -154,7 +170,9 @@ export function seal(root, dirArg, date) {
     writeJSON(join(root, "8192/kit", `${k.name}.tokens.json`), { name: k.name, lengths: k.lengths });
   }
   const { _kit, ...record } = m;
-  record.date = date || new Date().toISOString().slice(0, 10);
+  const today = date || new Date().toISOString().slice(0, 10);
+  record.date = old ? old.date : today;
+  if (old) record.patched = today;
   record.rules = rulesVersion(root);
   writeJSON(join(dir, "tokens.json"), record);
   writeJSON(kitPath, Object.fromEntries(Object.entries(kit).sort()));

@@ -1,6 +1,6 @@
 # 8192 Tokens — rules
 
-Rules version: 4
+Rules version: 5
 
 One small, interesting thing per edition, built for the browser, in at most
 **8,192 tokens** of source. These rules are the source of truth for the series;
@@ -10,8 +10,8 @@ the hub links here and `scripts/8192.mjs` enforces what can be enforced.
 a rule that costs more than it's worth, a better way to count), amend this file:
 bump the version, add a line to the changelog at the bottom saying what changed
 and which edition prompted it. Every sealed edition records the rules version it
-was built under and is judged by that version forever. A rule change never
-reopens or re-counts a shipped edition.
+was built under (or last patched under) and is judged by that version forever.
+A rule change never reopens or re-counts a shipped edition.
 
 ## The budget
 
@@ -86,11 +86,21 @@ The kit is a free dev kit that grows out of the editions: `8192/kit/`.
 
 ## Immutability
 
-- **A sealed edition never changes.** `tokens.json` records a SHA-256 per file
-  and `npm test` fails if anything moves. Found a bug? Ship it fixed in a
-  later edition, or bank the fix as a new kit version.
-- **A banked kit module never changes** either, for the same reason: other
-  editions run on it.
+- **The newest edition has a grace period.** Until the next one ships, it can
+  be patched in place and sealed again. The patched version is counted in
+  full and has to fit the budget. It keeps its original date and records
+  when it was patched, and saves made by the earlier version must still work.
+  Editions and kit drops each have their own newest one.
+- **After that, a sealed edition never changes.** `tokens.json` records a
+  SHA-256 per file and `npm test` fails if anything moves without a new seal.
+  Found a bug? Ship it fixed in a later edition, or bank the fix as a new kit
+  version.
+- **A banked kit module never changes** either, because other editions run on
+  it. The one exception is a module banked by the edition in its grace period,
+  for as long as nothing else uses it.
+
+`seal` enforces all of this: it refuses to seal an edition again once a newer
+one is sealed, or if the patch changes a module something else runs on.
 
 ## Editions talking to each other
 
@@ -133,7 +143,8 @@ doesn't stand on the buttons. Move it, don't hide it.
    (back to the hub, token count, "view the tokens"). It counts, like
    everything else in the folder; it's about 15 tokens.
 4. `node scripts/8192.mjs count 8192/001-slug` while building.
-5. `node scripts/8192.mjs seal 8192/001-slug` when done. Sealing writes the
+5. `node scripts/8192.mjs seal 8192/001-slug` when done (and again after a
+   patch in its grace period). Sealing writes the
    edition's `tokens.json`, banks any new kit modules into `kit/kit.json`
    and rebuilds `8192/editions.json`. It refuses anything over budget.
 6. `npm test`, then commit.
@@ -156,3 +167,6 @@ doesn't stand on the buttons. Move it, don't hide it.
 - **v4** (2026-12-24): an edition may move the companion clear of its own
   bottom controls. On a phone, #002 Familiar follows your thumb, so in #003
   Sand it stood on whichever button you were reaching for.
+- **v5** (2026-12-25): a grace period. The newest edition can be patched and
+  sealed again until the next one ships. #004 Freecell was merged a few
+  minutes before its player thought of one more thing it should do.
