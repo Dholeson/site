@@ -131,7 +131,7 @@ $("form").onsubmit = e => {
 };
 onkeydown = e => { if (e.key == "z" && (e.ctrlKey || e.metaKey)) e.preventDefault(), undo(); };
 
-// Drag a card, or tap it and then where it goes. Tap twice and it
+// Drag a card, throw it, or tap it and then where it goes. Tap twice and it
 // picks a place itself. A buried card brings the ordered run on top of it.
 const xy = e => { const r = main.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 function pile([x, y]) {
@@ -147,7 +147,7 @@ main.onpointerdown = e => {
   while (i > 0 && at(p, i)[1] > q[1]) i--;
   const n = l.length && q[1] < at(p, i)[1] + W * 1.4 ? Math.min(l.length - i, run(T, p)) : 0;
   main.setPointerCapture(e.pointerId);
-  drag = { q, p, n: p > 3 && p < 8 ? 0 : n, id: e.pointerId };
+  drag = { q, p, n: p > 3 && p < 8 ? 0 : n, id: e.pointerId, s: [] };
 };
 main.onpointermove = e => {
   const [x, y] = xy(e);
@@ -156,6 +156,7 @@ main.onpointermove = e => {
   const dx = x - drag.q[0], dy = y - drag.q[1], { p, n } = drag;
   if (!drag.go && Math.hypot(dx, dy) < 7) return;
   if (!drag.go) drag.go = 1, sel = 0, draw();
+  drag.s.push([x, y, e.timeStamp]);
   T[p].slice(-n).forEach((c, i) => {
     const [a, b] = at(p, T[p].length - n + i);
     cards[c].classList.add("up");
@@ -165,13 +166,16 @@ main.onpointermove = e => {
 };
 main.onpointerup = main.onpointercancel = e => {
   if (drag?.id != e.pointerId) return;
-  const { p, n, go, q } = drag, now = e.timeStamp;
+  const { p, n, go, q, s } = drag, now = e.timeStamp;
   drag = 0;
   if (e.type == "pointercancel") return draw();
   if (go) {
     // Drop on the nearest pile that will have it, judged by the card's middle.
     const [x, y] = xy(e), [a, b] = at(p, T[p].length - n), mx = a + x - q[0], my = b + y - q[1] + W * .7;
     const near = T.map((_, to) => [Math.abs(at(to, 0)[0] - mx), to]).filter(([d, to]) => d < W * .8 && (my < top()) == to < 8).sort((a, b) => a[0] - b[0]).map(d => d[1]);
+    // Still moving at a fair clip over the last tenth of a second: a throw.
+    const [x0, y0, t0] = s.find(m => now - m[2] < 100) || [x, y], v = [x - x0, y - y0];
+    if (Math.hypot(...v) > W * .01 * (now - t0)) near.unshift(...aim(mx, my, v));
     const to = near.find(to => can(T, p, n, to));
     if (to != null) return move([p, n, to]);
     draw();
@@ -195,6 +199,14 @@ main.onpointerup = main.onpointercancel = e => {
   sel = sel && sel[0] == p && sel[1] == n ? 0 : n && [p, n];
   draw();
 };
+// The piles a throw from there could mean, best first: whatever it's right on
+// top of, then by how far off the line their end card is. Distance only
+// settles close calls.
+const aim = (x, y, [vx, vy]) => T.map((l, to) => {
+  const [a, b] = at(to, Math.max(0, l.length - 1)), dx = a - x, dy = b + W * .7 - y;
+  const off = Math.abs(Math.atan2(vx * dy - vy * dx, vx * dx + vy * dy));
+  return [Math.abs(dx) < W * .4 && Math.abs(dy) < W ? -1 : off < .9 ? off + Math.hypot(dx, dy) / W / 60 : 9, to];
+}).filter(d => d[0] < 9).sort((a, b) => a[0] - b[0]).map(d => d[1]);
 // Where a double tap goes: home, else onto a card, else to a cell if it's one
 // card out of a column, else to an empty column (unless that changes nothing).
 function best(p, n) {
