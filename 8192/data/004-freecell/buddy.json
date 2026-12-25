@@ -1,0 +1,6 @@
+{
+ "key": "freecell",
+ "watch": [
+  {"p": "won", "c": 5, "t": "You beat a Freecell deal! The little king and I made eye contact about it."}
+ ]
+}

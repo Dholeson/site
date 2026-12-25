@@ -13,12 +13,26 @@
   "tokens": 427,
   "cost": 427
  },
+ "cards@1": {
+  "paid_by": "004-freecell",
+  "from": null,
+  "sha256": "36667c307324044e79f3493b7b50ada2a4fdac8e95b5dcb57484ed3b7de158d0",
+  "tokens": 270,
+  "cost": 270
+ },
  "critter@1": {
   "paid_by": "002-familiar",
   "from": null,
   "sha256": "e30e83ab438dadbc371a847ea959beb5d497a968ddd0e0a8916e9069225317bc",
   "tokens": 1658,
   "cost": 1658
+ },
+ "freecell@1": {
+  "paid_by": "004-freecell",
+  "from": null,
+  "sha256": "529a6f3818c030654b017ad508c3ea7c81c69cb933877c361c781887e20d3568",
+  "tokens": 1764,
+  "cost": 1764
  },
  "grains@1": {
   "paid_by": "003-sand",

@@ -37,3 +37,5 @@ cope with it missing or failing to load.
   earned by Spite achievements.
 - `003-sand/buddy.json`: how many different days you've come back to
   Sand. Its lines are in `talk.json` (`page` is `003-sand`).
+- `004-freecell/buddy.json`: how many different deals you've beaten in
+  Freecell. Its lines are in `talk.json` (`page` is `004-freecell`).

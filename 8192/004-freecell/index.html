@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#004 Freecell</title>
+<meta name="description" content="The numbered deals from the old Windows game, with a Finish button for once the hard part is over.">
+<style>
+/* A card is plain, in the ordered run at the end of its column (.q), or in the part of that run you can carry now (.m). */
+:root{color-scheme:light dark;--bg:#0a6b2d;--key:#07501f;--card:#fff;--ink:#111;--red:#d0021b;--q:#e4f1ff;--m:#b3daff;--edge:#555}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1a11;--key:#1d3326;--card:#2b2f2d;--ink:#eee;--red:#ff7373;--q:#26333f;--m:#1b4668;--edge:#000}}
+body{margin:0;height:100svh;display:flex;flex-direction:column;background:var(--bg);color:#fff;font:15px system-ui;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+main{flex:1;min-height:0;position:relative;width:calc(var(--w)*8.75);margin:8px auto 0}
+main>*{position:absolute;left:0;top:0;width:var(--w);height:calc(var(--w)*1.4);box-sizing:border-box;border-radius:calc(var(--w)*.09)}
+.s{border:1px solid #fff5;color:#fff4;display:grid;place-content:center;font-size:calc(var(--w)*.6)}
+.c{background:var(--card);color:var(--ink);border:1px solid var(--edge);transition:transform .18s;overflow:hidden;cursor:grab;font-variant-emoji:text}
+.r{color:var(--red)}
+.q{background:var(--q)}
+.m{background:var(--m)}
+.c b{position:absolute;left:7%;top:0;font-size:calc(var(--w)*.37);line-height:1.15;letter-spacing:-.05em;white-space:nowrap}
+.c i{position:absolute;right:8%;bottom:0;font:calc(var(--w)*.62)/1.15 system-ui}
+.on{box-shadow:0 0 0 3px #fff}
+.up{transition:none;box-shadow:0 5px 12px #0008}
+svg{left:calc(var(--w)*4);width:calc(var(--w)*.75);padding:0 3px;transition:transform .15s}
+.won svg{transform:translateY(calc(var(--w)*3)) scale(3.2)}
+#m{display:none}.won #m{display:inline}.won #f{display:none}
+p{margin:4px 8px;text-align:center;min-height:1.3em}
+form{display:flex;justify-content:center;gap:6px;padding:0 6px 62px}
+button,input{box-sizing:border-box;height:44px;font:16px system-ui;padding:0 10px;border:0;border-radius:4px;background:var(--key);color:#fff;touch-action:manipulation}
+input{width:5em;text-align:center}
+#go{background:#ffd83d;color:#111;font-weight:700}
+:disabled{opacity:.45}
+button:focus-visible,input:focus-visible{outline:2px solid #fff}
+/* The familiar walks on top of the buttons, not over them. */
+body>div:not([data-8192-shell]){position:fixed;inset:0;pointer-events:none;transform:translateY(-80px)}
+</style>
+<main><svg viewBox="0 0 30 56" aria-hidden="true"><path fill="#ffd83d" d="M4 20V7l6 6 5-9 5 9 6-6v13z"/><path fill="#f3c9a0" d="M5 20h20v9h3v4h-3v6H5z"/><path fill="#7a4a22" d="M5 33h20v7l-10 10L5 40z"/><path fill="#111" d="M13 25h3v3h-3zM20 25h3v3h-3z"/><path id="f" stroke="#fff" stroke-width="2" d="M15 38h8"/><path id="m" fill="#fff" d="M12 36h12q-6 8-12 0"/></svg></main>
+<p role="status"></p>
+<form><button type="button" id="new">New</button><input inputmode="numeric" aria-label="Deal number, 1 to 32000" enterkeyhint="go"><button type="button" id="again">Restart</button><button type="button" id="undo">Undo</button><button type="button" id="go">Finish</button></form>
+<script type="module" src="freecell.js"></script>
+<script src="/8192/shell.js" defer></script>
