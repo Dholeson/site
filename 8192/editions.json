@@ -54,5 +54,24 @@
   ],
   "date": "2026-12-24",
   "rules": 4
+ },
+ {
+  "id": "004-freecell",
+  "kind": "edition",
+  "title": "#004 Freecell",
+  "blurb": "The numbered deals from the old Windows game, with a Finish button for once the hard part is over.",
+  "counter": "o200k_base",
+  "budget": 8192,
+  "own": 5865,
+  "inherited": 191,
+  "introduces": [
+   "cards@1",
+   "freecell@1"
+  ],
+  "uses": [
+   "ladder@1"
+  ],
+  "date": "2026-12-25",
+  "rules": 4
  }
 ]

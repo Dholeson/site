@@ -71,6 +71,39 @@ test("grains@1: a closed cup loses nothing, settles by weight, and packs back ex
   assert.deepEqual(c.g, b.g);
 });
 
+test("cards@1 and freecell@1: Windows' numbered deals, and a Finish that never lies", async () => {
+  const { deal, RANKS } = await import("../8192/kit/cards@1.js");
+  const F = await import("../8192/kit/freecell@1.js");
+  const row = n => deal(n).map(l => RANKS[l[0] >> 2] + "CDHS"[l[0] & 3]).join(" ");
+  assert.equal(row(1), "JD 2D 9H JC 5D 7H 7C 5H");
+  assert.equal(row(617), "7D AD 5C 3S 5S 8C 2D AH");
+
+  // Every line the solver finds is legal, ends in a win, and starts too early to count as easy.
+  for (const n of [1, 617, 25904]) {
+    const s = F.table(n), line = F.solve(s, 3e4);
+    assert.ok(line, `deal ${n} has a line`);
+    assert.ok(!F.easy(s), "no Finish on the first move");
+    for (const m of line) {
+      if (m) assert.ok(F.can(s, ...m));
+      F.play(s, m);
+    }
+    assert.ok(F.won(s));
+  }
+
+  // The dig: everything on top of the deepest trapped card, split into ordered runs.
+  const col = str => str.split(" ").map(c => RANKS.indexOf(c.slice(0, -1)) * 4 + "CDHS".indexOf(c.at(-1)));
+  assert.deepEqual(F.dig(col("2C KD QS JH")), [3]);
+  assert.deepEqual(F.dig(col("2C KD 5S 4H")), [2, 1]);
+  assert.deepEqual(F.dig(col("KD QS JH")), []);
+  const t = Array.from({ length: 16 }, () => []);
+  t[8] = col("2C KD QS JH");
+  t[9] = col("9S"); t[10] = col("9C"); t[11] = col("8C"); t[12] = col("8S"); t[13] = col("7S"); t[14] = col("7C");
+  assert.equal(F.room(t, 0), 10);
+  assert.ok(F.easy(t));
+  t[0] = col("KS"); t[1] = col("KC");
+  assert.ok(!F.easy(t), "six isn't enough room, whatever is buried");
+});
+
 section("8192: counting");
 
 test("token lengths slice the source back together exactly, emoji and accents included", () => {
