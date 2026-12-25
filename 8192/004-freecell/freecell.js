@@ -1,5 +1,5 @@
-// #004 Freecell: the numbered deals from the old Windows game, and a Finish
-// button that turns up once the hard part is over and plays the rest out.
+// #004 Freecell: the numbered deals from the old Windows game. Once the hard
+// part is over it plays the rest out itself.
 import { RANKS, SUITS, red } from "/8192/kit/cards@1.js";
 import { table, run, room, fits, can, play, over, won, easy, solve, stuck } from "/8192/kit/freecell@1.js";
 import { load, save } from "/8192/kit/ladder@1.js";
@@ -7,7 +7,7 @@ import { load, save } from "/8192/kit/ladder@1.js";
 // The save, "freecell": { n: deal number, m: its moves so far (the table is
 // replayed from these), won: every deal you've beaten, k: streak, b: best }.
 const K = "freecell", $ = s => document.querySelector(s), main = $("main"), say = t => $("p").textContent = t;
-let S, T, W, line, sel, drag, sure, busy, tap = {};
+let S, T, W, sel, drag, sure, busy, tap = {};
 
 for (let i = 0; i < 8; i++) main.insertAdjacentHTML("beforeend", `<div class=s>${i < 4 ? "" : SUITS[i - 4]}</div>`);
 const slots = document.querySelectorAll(".s"), cards = Array.from({ length: 52 }, (_, c) => {
@@ -45,23 +45,27 @@ function size() {
 }
 
 const record = () => `${S.won.length} beaten, streak ${S.k}, best ${S.b}`;
-function look(t) {
+function look(t, wait) {
   const w = won(T);
-  sel = line = 0;
+  sel = 0;
   main.classList.toggle("won", w && !busy);
   if (w) $("svg").style.transform = "";
   $("input").value = S.n;
   $("#undo").disabled = $("#again").disabled = !S.m.length || w || busy;
-  $("#go").disabled = 1;
   say(t || (w ? `Deal ${S.n} beaten. ${record()}.` : S.m.length ? ""
     : S.n == 11982 ? "The one deal nobody can win. Good luck." : S.won.includes(S.n) ? "You've beaten this one before."
     : S.won[0] ? record() : "Drag a card, or tap it and then where it goes."));
-  // The searches can take a moment, so they wait until the card has landed.
   clearTimeout(look.t);
-  if (!w && !busy) look.t = setTimeout(() => {
-    if (easy(T) || over(T)) $("#go").disabled = !(line = solve(T));
-    else if (stuck(T)) say("No move left gets you anywhere. Undo a few?");
-  }, 250);
+  if (!w && !busy) look.t = setTimeout(judge, 250, wait);
+}
+// Is it won, or stuck? The searches can take a moment, so this waits until the
+// card has landed, and until you've let go of the next one. After an undo it
+// lets you make a move before it finishes for you.
+function judge(wait) {
+  if (drag) return look.t = setTimeout(judge, 250, wait);
+  const line = !wait && (easy(T) || over(T)) && solve(T);
+  if (line) finish(line);
+  else if (stuck(T)) say("No move left gets you anywhere. Undo a few?");
 }
 function keep() {
   if (won(T) && !S.done) {
@@ -93,12 +97,12 @@ function move(m) {
   keep(); look();
 }
 // The whole ending is saved first, then shown a move at a time.
-function finish() {
-  const todo = line, shown = T;
+function finish(todo) {
+  const shown = T;
   T = T.map(l => [...l]);
   todo.forEach(m => { S.m.push(m); play(T, m); });
   keep();
-  T = shown; busy = 1; look("Finishing");
+  T = shown; busy = 1; look("You've got this one. Finishing it for you.");
   (function next() {
     if (!todo.length) { busy = 0; return look(); }
     const sent = play(T, todo.shift());
@@ -115,13 +119,12 @@ function ask(b, t, f) {
 const leave = (b, n) => ask(b, S.k ? `Leaving ends your streak of ${S.k}.` : `Give up on ${S.n}?`, () => start(n));
 $("#new").onclick = () => leave("new", any());
 $("#again").onclick = () => ask("again", "Back to the first move?", () => start(S.n));
-$("#go").onclick = () => line && finish();
 const undo = $("#undo").onclick = () => {
   if (!S.m.length || S.done || busy) return;
   S.m.pop();
   T = table(S.n);
   S.m.forEach(m => play(T, m));
-  sel = 0; draw(); keep(); look();
+  sel = 0; draw(); keep(); look("", 1);
 };
 $("form").onsubmit = e => {
   e.preventDefault();
