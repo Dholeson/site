@@ -24,8 +24,12 @@ const at = (p, i) => p < 8 ? [p * W + (p > 3 ? W * .75 : 0), 0]
   : [(p - 8) * W * 7.75 / 7, top() + i * Math.min(W * .52, (main.clientHeight - top() - W * 1.4) / Math.max(1, T[p].length - 1))];
 const put = (e, [x, y]) => e.style.transform = `translate(${x}px,${y}px)`;
 function draw(late = []) {
+  // Shaded by what you could carry onto another card; an empty column takes half.
+  const most = room(T, 0);
   T.forEach((l, p) => l.forEach((c, i) => {
-    const e = cards[c], k = late.indexOf(c);
+    const e = cards[c], k = late.indexOf(c), q = p > 7 && l.length - i <= run(T, p);
+    e.classList.toggle("q", q);
+    e.classList.toggle("m", q && l.length - i <= most);
     e.classList.remove("up");
     e.classList.toggle("on", !!sel && sel[0] == p && i >= l.length - sel[1]);
     e.style.transitionDelay = k < 0 ? "" : k * 60 + 120 + "ms";

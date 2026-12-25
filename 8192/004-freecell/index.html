@@ -5,22 +5,27 @@
 <title>#004 Freecell</title>
 <meta name="description" content="The numbered deals from the old Windows game, with a Finish button for once the hard part is over.">
 <style>
-body{margin:0;height:100svh;display:flex;flex-direction:column;background:#0a6b2d;color:#fff;font:15px system-ui;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+/* A card is plain, in the ordered run at the end of its column (.q), or in the part of that run you can carry now (.m). */
+:root{color-scheme:light dark;--bg:#0a6b2d;--key:#07501f;--card:#fff;--ink:#111;--red:#c4122f;--q:#fff3c4;--m:#ffd95c;--edge:#555}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1a11;--key:#1d3326;--card:#2b2f2d;--ink:#eee;--red:#ffa0a8;--q:#3f3a20;--m:#665405;--edge:#000}}
+body{margin:0;height:100svh;display:flex;flex-direction:column;background:var(--bg);color:#fff;font:15px system-ui;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 main{flex:1;min-height:0;position:relative;width:calc(var(--w)*8.75);margin:8px auto 0}
 main>*{position:absolute;left:0;top:0;width:var(--w);height:calc(var(--w)*1.4);box-sizing:border-box;border-radius:calc(var(--w)*.09)}
 .s{border:1px solid #fff5;color:#fff4;display:grid;place-content:center;font-size:calc(var(--w)*.6)}
-.c{background:#fff;color:#111;border:1px solid #555;transition:transform .18s,box-shadow .1s;overflow:hidden;cursor:grab;font-variant-emoji:text}
-.r{color:#c4122f}
+.c{background:var(--card);color:var(--ink);border:1px solid var(--edge);transition:transform .18s;overflow:hidden;cursor:grab;font-variant-emoji:text}
+.r{color:var(--red)}
+.q{background:var(--q)}
+.m{background:var(--m)}
 .c b{position:absolute;left:7%;top:0;font-size:calc(var(--w)*.37);line-height:1.15;letter-spacing:-.05em;white-space:nowrap}
 .c i{position:absolute;right:8%;bottom:0;font:calc(var(--w)*.62)/1.15 system-ui}
-.on{box-shadow:0 0 0 3px #ffd83d}
+.on{box-shadow:0 0 0 3px #fff}
 .up{transition:none;box-shadow:0 5px 12px #0008}
 svg{left:calc(var(--w)*4);width:calc(var(--w)*.75);padding:0 3px;transition:transform .15s}
 .won svg{transform:translateY(calc(var(--w)*3)) scale(3.2)}
 #m{display:none}.won #m{display:inline}.won #f{display:none}
 p{margin:4px 8px;text-align:center;min-height:1.3em}
 form{display:flex;justify-content:center;gap:6px;padding:0 6px 62px}
-button,input{box-sizing:border-box;height:44px;font:16px system-ui;padding:0 10px;border:0;border-radius:4px;background:#07501f;color:#fff;touch-action:manipulation}
+button,input{box-sizing:border-box;height:44px;font:16px system-ui;padding:0 10px;border:0;border-radius:4px;background:var(--key);color:#fff;touch-action:manipulation}
 input{width:5em;text-align:center}
 #go{background:#ffd83d;color:#111;font-weight:700}
 :disabled{opacity:.45}
