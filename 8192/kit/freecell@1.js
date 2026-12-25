@@ -64,15 +64,21 @@ const clear = ([n = 0, ...rest], c, e) => rest.length
 // The hard part is behind you: you can carry 8 or more, and that's enough to
 // dig out any column. Not proof of a win; solve() is.
 export const easy = s => room(s, 0) > 7 && s.slice(8).every(l => clear(dig(l), free(s, 0, 4), free(s, 8, 16)));
+// The same table whichever cell or column things are in.
+const key = s => s.slice(0, 4).map(l => l[0]).sort() + "|" + s.slice(8).map(l => l.join()).sort().join("|");
+// Every legal move. One empty cell or column is as good as another.
+const moves = s => s.flatMap((_, p) => s.flatMap((l, to) =>
+  !l.length && (to < 4 || to > 7) && s.findIndex((e, i) => !e.length && i >= (to & 8)) < to ? []
+    : Array.from({ length: run(s, p) }, (_, i) => [p, run(s, p) - i, to]).filter(m => can(s, ...m))));
 // Looks for a winning line and returns its moves, or null if there isn't one
 // or `cap` positions weren't enough. Tries the tidiest table first: cards home,
 // spaces open, low cards not buried.
 export function solve(s, cap = 3e3) {
   const q = [], seen = new Set();
   const add = (s, line, g) => {
-    const cols = s.slice(8), key = s.slice(0, 4).map(l => l[0]).sort() + "|" + cols.map(l => l.join()).sort().join("|");
-    if (seen.has(key)) return;
-    seen.add(key);
+    const cols = s.slice(8), k = key(s);
+    if (seen.has(k)) return;
+    seen.add(k);
     let f = 240 + g * .3 + 2 * (4 - free(s, 0, 4)) - 3 * free(s, 8, 16);
     for (const l of cols) {
       let low = 99;
@@ -95,16 +101,29 @@ export function solve(s, cap = 3e3) {
       for (; line; line = line[1]) out.unshift(line[0]);
       return out;
     }
-    t.forEach((_, p) => t.forEach((l, to) => {
-      // One empty cell or column is as good as another.
-      if (!l.length && (to < 4 || to > 7) && t.findIndex((e, i) => !e.length && i >= (to & 8)) < to) return;
-      for (let n = run(t, p); n; n--) if (can(t, p, n, to)) {
-        const u = t.map(l => [...l]), m = [p, n, to];
-        play(u, m);
-        add(u, [m, line], g + 1);
-      }
-    }));
+    for (const m of moves(t)) {
+      const u = t.map(l => [...l]);
+      play(u, m);
+      add(u, [m, line], g + 1);
+    }
   }
   return null;
 }
-export const stuck = s => !s.some((_, p) => s.some((_, to) => can(s, p, 1, to)));
+// True when no amount of shuffling gets anywhere: from here you can never send
+// a card home or uncover a buried one. Tries every table you could reach, and
+// says false if there are more than `cap`. A lost game with progress still to
+// make isn't stuck.
+export function stuck(s, cap = 1e3) {
+  const seen = new Set(), todo = [s];
+  for (const t of todo) {
+    if (seen.has(key(t))) continue;
+    if (seen.add(key(t)).size > cap) return false;
+    for (const [p, n, to] of moves(t)) {
+      if (to > 3 && to < 8 || p > 7 && n == run(t, p) && n < t[p].length) return false;
+      const u = t.map(l => [...l]);
+      u[to].push(...u[p].splice(-n));
+      todo.push(u);
+    }
+  }
+  return true;
+}

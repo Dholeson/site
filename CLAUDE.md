@@ -261,7 +261,7 @@ too), so undo-and-redo can't re-roll. A person's own orders live in
 `test/rut.test.js` covers the API, the crypto, a two-device conflict, the
 program logic and the game layer.
 
-**8192 Tokens (`/8192/`): sealed editions never change.** Read
+**8192 Tokens (`/8192/`): sealed editions never change, except the newest.** Read
 `8192/RULES.md` before building one; it's versioned and gets amended as the
 series learns things (bump the version, add a changelog line). Each edition
 is a folder of text files only, counted with `o200k_base` by
@@ -270,8 +270,10 @@ which writes its `tokens.json` (per-file SHA-256 and token lengths), banks
 new `kit/<name>@<n>.js` modules into `kit/kit.json` (charged to the edition
 that introduces them; `name@2` costs only its diff from `name@1`) and
 rebuilds `editions.json`. `test/8192.test.js` fails if a sealed file or a
-banked kit module changes, so fixes ship as a new edition or a new kit
-version, never as an edit. Editions live under the global CSP: no inline
+banked kit module changes. The newest edition has a grace period: until the
+next one ships it can be edited (with the kit modules it banked, while nothing
+else uses them) and sealed again, as long as existing saves keep working.
+For anything older, fixes ship as a new edition or a new kit version. Editions live under the global CSP: no inline
 script, nothing off-site. The hub, viewer, badge bar and their CSS are the
 "shell" and are outside every budget; keep them to framing and navigation.
 
