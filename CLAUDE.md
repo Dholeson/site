@@ -272,7 +272,9 @@ that introduces them; `name@2` costs only its diff from `name@1`) and
 rebuilds `editions.json`. `test/8192.test.js` fails if a sealed file or a
 banked kit module changes. The newest edition has a grace period: until the
 next one ships it can be edited (with the kit modules it banked, while nothing
-else uses them) and sealed again, as long as existing saves keep working.
+else uses them) and sealed again, as long as existing saves keep working and
+changed scripts get a new `?v=` (dhole.dev serves scripts with a 4-hour
+browser cache, so a new page can otherwise run an old script).
 For anything older, fixes ship as a new edition or a new kit version. Editions live under the global CSP: no inline
 script, nothing off-site. The hub, viewer, badge bar and their CSS are the
 "shell" and are outside every budget; keep them to framing and navigation.

@@ -1,6 +1,6 @@
 # 8192 Tokens — rules
 
-Rules version: 5
+Rules version: 6
 
 One small, interesting thing per edition, built for the browser, in at most
 **8,192 tokens** of source. These rules are the source of truth for the series;
@@ -90,6 +90,9 @@ The kit is a free dev kit that grows out of the editions: `8192/kit/`.
   be patched in place and sealed again. The patched version is counted in
   full and has to fit the budget. It keeps its original date and records
   when it was patched, and saves made by the earlier version must still work.
+  Browsers keep scripts for hours but not pages, so a patch that changes a
+  script has to load it under a new address (`app.js?v=2`). Otherwise the new
+  page runs the old script.
   Editions and kit drops each have their own newest one.
 - **After that, a sealed edition never changes.** `tokens.json` records a
   SHA-256 per file and `npm test` fails if anything moves without a new seal.
@@ -170,3 +173,6 @@ doesn't stand on the buttons. Move it, don't hide it.
 - **v5** (2026-12-25): a grace period. The newest edition can be patched and
   sealed again until the next one ships. #004 Freecell was merged a few
   minutes before its player thought of one more thing it should do.
+- **v6** (2026-12-26): a patched script gets a new `?v=`. #004 Freecell's
+  third patch removed a button that the previous script, still in browsers'
+  caches, went looking for, and the board came up empty.
