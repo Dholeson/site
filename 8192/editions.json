@@ -62,7 +62,7 @@
   "blurb": "The numbered deals from the old Windows game. Once the hard part is over, it finishes itself.",
   "counter": "o200k_base",
   "budget": 8192,
-  "own": 7812,
+  "own": 7815,
   "inherited": 191,
   "introduces": [
    "cards@1",
@@ -73,6 +73,6 @@
   ],
   "date": "2026-12-25",
   "patched": "2026-12-26",
-  "rules": 5
+  "rules": 6
  }
 ]
