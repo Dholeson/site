@@ -9,6 +9,10 @@
 /portfolio.html                    /                         301
 /projects/discover-cleaner         /work/discover-cleaner    301
 /projects/discover-cleaner.html    /work/discover-cleaner    301
+/projects/drift-tester             /projects/controller-tester 301
+/projects/drift-tester.html        /projects/controller-tester 301
+/work/drift-tester                 /work/controller-tester   301
+/work/drift-tester.html            /work/controller-tester   301
 /work                              /                         301
 /work/                             /                         301
 /log                               /                         301

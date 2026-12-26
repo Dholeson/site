@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controller tester / dhole.dev</title>
+<meta name="description" content="Plug in a gamepad and test every button, both triggers, the rumble motors and stick drift, with a guided test that flags faults.">
+<link rel="canonical" href="https://dhole.dev/projects/controller-tester">
+<link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dhole.dev">
+<meta property="og:url" content="https://dhole.dev/projects/controller-tester">
+<meta property="og:title" content="Controller tester / dhole.dev">
+<meta property="og:description" content="Test every button, both triggers, the rumble and stick drift on a gamepad. Nothing is uploaded.">
+<meta property="og:image" content="https://dhole.dev/assets/brand/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="module" src="./controller-tester.entry.js"></script>
+</head>
+<body>
+<div class="frame wide">
+<nav class="topline" aria-label="Site"><a class="home" href="/">dhole.dev</a><a href="/work/controller-tester">About this tool</a></nav>
+
+<header class="demo-head compact">
+<h1>Controller tester</h1>
+<p class="lede">Plug a controller into this computer and press anything, or run the guided test to check every input in turn. I run every controller I sell through this first.</p>
+</header>
+
+<main>
+<div class="notice error" id="no-support" hidden>
+<strong>This browser doesn't support the Gamepad API.</strong>
+Try a recent Chrome, Edge or Firefox on a desktop.
+</div>
+
+<div class="stage" id="stage">
+<div class="tester-bar">
+<div class="pad-status">
+<span class="status low" id="status">Waiting for a controller</span>
+<span class="quiet" id="pad-name">Plug one in, then press any button on it.</span>
+</div>
+<div class="type-pick" id="type-pick">
+<label for="type">Controller type</label>
+<select id="type">
+<option value="xbox">Xbox</option>
+<optgroup label="PlayStation">
+<option value="ps3">PlayStation 3</option>
+<option value="ps4">PlayStation 4</option>
+<option value="ps5">PlayStation 5</option>
+</optgroup>
+<option value="switch">Switch Pro</option>
+</select>
+<span class="quiet" id="type-note"></span>
+</div>
+</div>
+
+<div class="tester-top">
+<section class="pad-panel" aria-label="Controller">
+<div class="pad-draw" id="pad-draw"></div>
+<div class="pad-map raw" id="raw-map" hidden></div>
+<div class="trigger-row" id="triggers">
+<p class="trigger-read"><span class="k" id="t0-name">Left trigger</span> <span class="mono" id="t0-value">0.00</span> <span class="quiet">furthest</span> <span class="mono" id="t0-peak">0.00</span> <span class="status low" id="t0-status">Not pressed yet</span></p>
+<p class="trigger-read"><span class="k" id="t1-name">Right trigger</span> <span class="mono" id="t1-value">0.00</span> <span class="quiet">furthest</span> <span class="mono" id="t1-peak">0.00</span> <span class="status low" id="t1-status">Not pressed yet</span></p>
+</div>
+<p class="stage-note legend"><span class="swatch down"></span> Held now <span class="swatch done"></span> Has worked <span class="swatch fail"></span> Problem found</p>
+</section>
+
+<section class="guide" id="guide" aria-labelledby="h-guide">
+<div id="guide-idle">
+<h2 id="h-guide">Guided test</h2>
+<p>Takes you through every input one at a time and flags what's wrong: buttons that don't register, stick down or fire twice, presses that set off another input, triggers that stop short, sticks that drift or can't reach their edge, and dead rumble motors. It takes about two minutes.</p>
+<p class="guide-go"><button class="button" id="guide-start" disabled>Start guided test</button></p>
+<p class="quiet" id="guide-idle-note"></p>
+<h3>Pressed so far</h3>
+<p class="button-progress" id="button-progress">Press anything on the controller and it lights up in the drawing.</p>
+<ul class="result-list" id="free-results"></ul>
+<div class="stage-controls">
+<button class="button plain small" id="copy-btn" disabled>Copy results</button>
+<button class="button plain small" id="reset-btn">Start over</button>
+<span class="stage-note" id="copy-note" aria-live="polite"></span>
+</div>
+</div>
+
+<div id="guide-run" hidden>
+<p class="quiet" id="guide-count"></p>
+<p class="guide-prompt" id="guide-prompt" aria-live="polite"></p>
+<p class="guide-hint" id="guide-hint"></p>
+<p class="guide-live" id="guide-live"></p>
+<div class="guide-actions" id="guide-actions"></div>
+<div class="guide-foot">
+<button class="button plain small" id="guide-back">Redo previous step</button>
+<button class="button plain small" id="guide-stop">Stop test</button>
+</div>
+</div>
+
+<div id="guide-done" hidden>
+<h2>Guided test</h2>
+<p class="guide-verdict" id="guide-verdict"></p>
+<ul class="report" id="guide-report"></ul>
+<div class="stage-controls">
+<button class="button" id="guide-copy">Copy results</button>
+<button class="button plain" id="guide-again">Run it again</button>
+<button class="button plain" id="guide-close">Close</button>
+<span class="stage-note" id="guide-copy-note" aria-live="polite"></span>
+</div>
+</div>
+</section>
+</div>
+
+<div class="tester-low">
+<figure class="stick">
+<figcaption>Left stick</figcaption>
+<canvas id="stick-0" aria-label="Left stick position plot"></canvas>
+<div class="readout">
+<div><span class="k">X</span><div class="v" id="r0-x">0.000</div></div>
+<div><span class="k">Y</span><div class="v" id="r0-y">0.000</div></div>
+<div><span class="k">Distance</span><div class="v" id="r0-mag">0.000</div></div>
+<div><span class="k">Peak</span><div class="v" id="r0-peak">0.000</div></div>
+<div><span class="k">Rest</span><div class="v" id="r0-rest">-</div></div>
+</div>
+</figure>
+
+<figure class="stick">
+<figcaption>Right stick</figcaption>
+<canvas id="stick-1" aria-label="Right stick position plot"></canvas>
+<div class="readout">
+<div><span class="k">X</span><div class="v" id="r1-x">0.000</div></div>
+<div><span class="k">Y</span><div class="v" id="r1-y">0.000</div></div>
+<div><span class="k">Distance</span><div class="v" id="r1-mag">0.000</div></div>
+<div><span class="k">Peak</span><div class="v" id="r1-peak">0.000</div></div>
+<div><span class="k">Rest</span><div class="v" id="r1-rest">-</div></div>
+</div>
+</figure>
+
+<div class="low-side">
+<h2>Drift</h2>
+<p class="stage-note">Let go of both sticks, then measure. The dot is green inside the dead zone and red outside it.</p>
+<button class="button" id="measure-btn" disabled>Measure drift (2 seconds)</button>
+<div id="verdict"></div>
+<h2>Rumble</h2>
+<p class="stage-note">Runs the strong motor, then the weak one. Greyed out if this browser can't drive the motors.</p>
+<button class="button" id="rumble-btn" disabled>Test rumble</button>
+<p class="stage-note" id="rumble-note" aria-live="polite"></p>
+</div>
+</div>
+</div>
+
+<section class="how">
+<h2>How it works</h2>
+<p>The browser reports every button as up or down, the triggers as a number from 0 to 1, and each stick as two axes from -1 to 1. This page reads them on every frame. The type picker only changes the names and the drawing: anything connected through XInput, or remapped by Steam, reports itself as an Xbox 360 pad whatever it really is.</p>
+<p>The guided test asks for one input at a time and watches everything else while you press it. A second button or a moving stick during a press points to a short or a worn ribbon cable. A button that fires twice on one press has a worn contact. A trigger should reach 1 and come back to 0. A stick should reach its edge in every direction, come back to where it started, and sit still: one that rests at 0.02 is healthy, one that reads 0.15 or swings around is worn.</p>
+<p>Copy results gives you a plain-text summary to paste into a listing or a message. Nothing is uploaded; it all runs in your browser. The controller type you pick is remembered on this computer for that controller's name. The controllers in the <a href="https://store.dhole.dev">store</a> were tested here.</p>
+</section>
+</main>
+
+<footer class="endline"><a href="/">dhole.dev</a>
+<a href="/8192/">8192 Tokens</a>
+<a href="https://store.dhole.dev">Store</a>
+<a href="https://github.com/Dholeson">GitHub</a></footer>
+</div>
+</body>
+</html>
