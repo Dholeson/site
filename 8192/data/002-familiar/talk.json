@@ -868,6 +868,6 @@
 {"id": "free4", "t": "You can take it all back, you know. Every move. There's a button. What a world.", "if": {"page": "004-freecell"}},
 {"id": "free5", "t": "Somebody dealt this exact one in 1995 on a beige computer and got stuck too.", "if": {"page": "004-freecell"}},
 {"id": "free6", "t": "An empty column is the most beautiful thing in this game. Don't put a king in it. Okay, maybe a king.", "if": {"page": "004-freecell"}},
-{"id": "free7", "t": "When the yellow button lights up, you already won. The rest is a parade.", "if": {"page": "004-freecell"}},
+{"id": "free7", "t": "When the cards start moving on their own, you already won. The rest is a parade.", "if": {"page": "004-freecell"}},
 {"id": "free8", "t": "They say nobody can beat 11982. I looked at it for an hour. It looked back.", "if": {"page": "004-freecell"}}
 ]
