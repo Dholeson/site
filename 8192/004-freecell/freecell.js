@@ -238,3 +238,15 @@ function full(p, n, near) {
 onresize = size;
 document.onvisibilitychange = () => { if (!document.hidden && !busy && localStorage[K] != JSON.stringify(S)) start(); };
 start();
+// Wins earned on a preview live on another address. Opening it with #move
+// carries them to the real one, which adds them to its own.
+const [, what, list] = location.hash.match(/^#(move|won)=?(.*)/) || [];
+if (what == "move") location.replace("https://dhole.dev/8192/004-freecell/#won=" + S.won);
+if (what == "won") {
+  const had = S.won.length;
+  S.won = [...new Set([...S.won, ...list.split(",").map(Number)])].filter(n => n > 0 && n <= 32e3 && n % 1 == 0 && n != 11982);
+  keep();
+  history.replaceState(null, "", location.pathname);
+  show(1);
+  say(`${S.won.length - had} wins moved over.`);
+}
