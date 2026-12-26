@@ -7,7 +7,7 @@ import { load, save } from "/8192/kit/ladder@1.js";
 // The save, "freecell": { n: deal number, m: its moves so far (the table is
 // replayed from these), won: every deal you've beaten, k: streak, b: best }.
 const K = "freecell", $ = s => document.querySelector(s), main = $("main"), say = t => $("p").textContent = t;
-let S, T, W, sel, drag, sure, busy, tap = {};
+let S, T, W, drag, sure, busy, tap = {};
 
 for (let i = 0; i < 8; i++) main.insertAdjacentHTML("beforeend", `<div class=s>${i < 4 ? "" : SUITS[i - 4]}</div>`);
 const slots = document.querySelectorAll(".s"), cards = Array.from({ length: 52 }, (_, c) => {
@@ -31,7 +31,6 @@ function draw(late = []) {
     e.classList.toggle("q", q);
     e.classList.toggle("m", q && l.length - i <= most);
     e.classList.remove("up");
-    e.classList.toggle("on", !!sel && sel[0] == p && i >= l.length - sel[1]);
     e.style.transitionDelay = k < 0 ? "" : k * 60 + 120 + "ms";
     e.style.zIndex = i + (p < 8 ? 100 : 0);
     put(e, at(p, i));
@@ -47,14 +46,13 @@ function size() {
 const record = () => `${S.won.length} beaten, streak ${S.k}, best ${S.b}`;
 function look(t, wait) {
   const w = won(T);
-  sel = 0;
   main.classList.toggle("won", w && !busy);
   if (w) $("svg").style.transform = "";
   $("input").value = S.n;
   $("#undo").disabled = $("#again").disabled = !S.m.length || w || busy;
   say(t || (w ? `Deal ${S.n} beaten. ${record()}.` : S.m.length ? ""
     : S.n == 11982 ? "The one deal nobody can win. Good luck." : S.won.includes(S.n) ? "You've beaten this one before."
-    : S.won[0] ? record() : "Drag a card, or tap it and then where it goes."));
+    : S.won[0] ? record() : "Tap a card to send it somewhere, or drag it."));
   clearTimeout(look.t);
   if (!w && !busy) look.t = setTimeout(judge, 250, wait);
 }
@@ -84,15 +82,12 @@ function start(n) {
   if (!S.n) S.n = any();
   T = table(S.n);
   S.m.forEach(m => play(T, m));
-  sel = 0;
   if (n) keep();
   size(); look();
 }
 const any = () => { const n = 1 + Math.random() * 32e3 | 0; return n == 11982 ? 1 : n; };
 function move(m) {
   S.m.push(m);
-  tap = {};
-  sel = 0;
   draw(play(T, m));
   keep(); look();
 }
@@ -124,7 +119,7 @@ const undo = $("#undo").onclick = () => {
   S.m.pop();
   T = table(S.n);
   S.m.forEach(m => play(T, m));
-  sel = 0; draw(); keep(); look("", 1);
+  draw(); keep(); look("", 1);
 };
 $("form").onsubmit = e => {
   e.preventDefault();
@@ -134,8 +129,8 @@ $("form").onsubmit = e => {
 };
 onkeydown = e => { if (e.key == "z" && (e.ctrlKey || e.metaKey)) e.preventDefault(), undo(); };
 
-// Drag a card, throw it, or tap it and then where it goes. Tap twice and it
-// picks a place itself. A buried card brings the ordered run on top of it.
+// Tap a card and it picks a place itself, or drag it, or throw it. A buried
+// card brings the ordered run on top of it.
 const xy = e => { const r = main.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 function pile([x, y]) {
   if (y > top() - 6) return 8 + Math.max(0, Math.min(7, x / (W * 7.75 / 7) | 0));
@@ -157,8 +152,8 @@ main.onpointermove = e => {
   $("svg").style.transform = !main.classList.contains("won") && x < W * 4.4 ? "scaleX(-1)" : "";
   if (drag?.id != e.pointerId || !drag.n) return;
   const dx = x - drag.q[0], dy = y - drag.q[1], { p, n } = drag;
-  if (!drag.go && Math.hypot(dx, dy) < 7) return;
-  if (!drag.go) drag.go = 1, sel = 0, draw();
+  if (!drag.go && Math.hypot(dx, dy) < 10) return;
+  if (!drag.go) drag.go = 1;
   drag.s.push([x, y, e.timeStamp]);
   T[p].slice(-n).forEach((c, i) => {
     const [a, b] = at(p, T[p].length - n + i);
@@ -184,23 +179,13 @@ main.onpointerup = main.onpointercancel = e => {
     draw();
     return full(p, n, near);
   }
-  const to = pile(q);
-  if (tap.p == p && now - tap.t < 350) {
-    tap = {};
-    if (n) {
-      const to = best(p, n);
-      if (to != null) return move([p, n, to]);
-      sel = 0; draw();
-      return full(p, n, [...T.keys()]) || say("Nowhere for that to go.");
-    }
-  }
+  // A second tap in the same place straight after is a double tap out of
+  // habit, not another move.
+  if (!n || tap.p == p && now - tap.t < 350) return;
   tap = { p, t: now };
-  if (sel && sel[0] != to) {
-    for (let k = sel[1]; k; k--) if (can(T, sel[0], k, to)) return move([sel[0], k, to]);
-    if (full(...sel, [to])) return;
-  }
-  sel = sel && sel[0] == p && sel[1] == n ? 0 : n && [p, n];
-  draw();
+  const to = best(p, n);
+  if (to != null) return move([p, n, to]);
+  full(p, n, [...T.keys()]) || say("Nowhere for that to go.");
 };
 // The piles a throw from there could mean, best first: whatever it's right on
 // top of, then by how far off the line their end card is. Distance only
@@ -210,7 +195,7 @@ const aim = (x, y, [vx, vy]) => T.map((l, to) => {
   const off = Math.abs(Math.atan2(vx * dy - vy * dx, vx * dx + vy * dy));
   return [Math.abs(dx) < W * .4 && Math.abs(dy) < W ? -1 : off < .9 ? off + Math.hypot(dx, dy) / W / 60 : 9, to];
 }).filter(d => d[0] < 9).sort((a, b) => a[0] - b[0]).map(d => d[1]);
-// Where a double tap goes: home, else onto a card, else to a cell if it's one
+// Where a tap sends it: home, else onto a card, else to a cell if it's one
 // card out of a column, else to an empty column (unless that changes nothing).
 function best(p, n) {
   const ok = to => can(T, p, n, to), cols = [8, 9, 10, 11, 12, 13, 14, 15];
