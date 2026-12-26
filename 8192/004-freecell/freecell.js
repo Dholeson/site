@@ -6,7 +6,7 @@ import { load, save } from "/8192/kit/ladder@1.js";
 
 // The save, "freecell": { n: deal number, m: its moves so far (the table is
 // replayed from these), won: every deal you've beaten, k: streak, b: best }.
-const K = "freecell", $ = s => document.querySelector(s), main = $("main"), say = t => $("p").textContent = t;
+const K = "freecell", $ = s => document.querySelector(s), main = $("main"), map = $("section"), say = t => $("p").textContent = t;
 let S, T, W, drag, sure, busy, tap = {};
 
 for (let i = 0; i < 8; i++) main.insertAdjacentHTML("beforeend", `<div class=s>${i < 4 ? "" : SUITS[i - 4]}</div>`);
@@ -49,18 +49,18 @@ function look(t, wait) {
   main.classList.toggle("won", w && !busy);
   if (w) $("svg").style.transform = "";
   $("input").value = S.n;
-  $("#undo").disabled = $("#again").disabled = !S.m.length || w || busy;
-  say(t || (w ? `Deal ${S.n} beaten. ${record()}.` : S.m.length ? ""
+  $("#undo").disabled = $("#again").disabled = !S.m.length || w || busy || !map.hidden;
+  say(t || (w ? `Deal ${S.n} beaten. ${GOALS.includes(S.won.length) && S.won.at(-1) == S.n ? `That makes ${S.won.length}!` : record() + "."}` : S.m.length ? ""
     : S.n == 11982 ? "The one deal nobody can win. Good luck." : S.won.includes(S.n) ? "You've beaten this one before."
     : S.won[0] ? record() : "Tap a card to send it somewhere, or drag it."));
   clearTimeout(look.t);
   if (!w && !busy) look.t = setTimeout(judge, 250, wait);
 }
 // Is it won, or stuck? The searches can take a moment, so this waits until the
-// card has landed, and until you've let go of the next one. After an undo it
+// card has landed, and until you've let go of the next one or closed the map. After an undo it
 // lets you make a move before it finishes for you.
 function judge(wait) {
-  if (drag) return look.t = setTimeout(judge, 250, wait);
+  if (drag || !map.hidden) return look.t = setTimeout(judge, 250, wait);
   const line = !wait && (easy(T) || over(T)) && solve(T);
   if (line) finish(line);
   else if (stuck(T)) say("No move left gets you anywhere. Undo a few?");
@@ -83,9 +83,36 @@ function start(n) {
   T = table(S.n);
   S.m.forEach(m => play(T, m));
   if (n) keep();
-  size(); look();
+  show(0);
 }
-const any = () => { const n = 1 + Math.random() * 32e3 | 0; return n == 11982 ? 1 : n; };
+// A deal you haven't beaten, or any other once you've beaten them all.
+function any() {
+  const all = Array.from({ length: 32e3 }, (_, i) => i + 1).filter(n => n != 11982 && n != S.n), won = new Set(S.won);
+  const left = all.filter(n => !won.has(n)), from = left.length ? left : all;
+  return from[Math.random() * from.length | 0];
+}
+// The map: how far you are, and 32 blocks of a thousand deals, or the inside
+// of one, to pick a deal from.
+const GOALS = [10, 25, 50, 100, 250, 500, 1e3, 2500, 5e3, 1e4, 2e4, 31999];
+function show(on, b) {
+  main.hidden = on; map.hidden = !on;
+  if (!on) return size(), look();
+  const won = new Set(S.won), n = won.size, goal = GOALS.find(g => g > n), count = Array(32).fill(0);
+  won.forEach(w => count[(w - 1) / 1e3 | 0]++);
+  map.innerHTML = (b == null
+    ? `<h2>${n} of 31999 beaten</h2><div class=bar style="--p:${n / (goal || n) * 100}%"></div><div>${goal ? `${n / goal * 100 | 0}% of the way to ${goal}` : "Every one of them."}</div><div class=g>`
+      + count.map((c, i) => `<button class="b${S.n > i * 1e3 && S.n <= i * 1e3 + 1e3 ? " now" : ""}" data-b=${i} style="--p:${c && Math.max(5, c / 10)}%">${i * 1e3 + 1}<br><small>${c} beaten</small></button>`).join("")
+    : `<h2>${b * 1e3 + 1} to ${b * 1e3 + 1e3}</h2><button data-b>Back</button><div class="g t">`
+      + Array.from({ length: 1e3 }, (_, i) => i + 1 + b * 1e3).map(d => `<button data-n=${d} class="${won.has(d) ? "w" : d == 11982 ? "x" : ""}${d == S.n ? " now" : ""}">${d}</button>`).join("")) + "</div>";
+  map.scrollTop = 0;
+  look(b == null ? "Pick a block." : "Gold ones are beaten.");
+}
+map.onclick = e => {
+  const { b, n } = e.target.closest("button")?.dataset || {};
+  if (b != null) show(1, b ? +b : null);
+  else if (n) n == S.n && !S.done ? show(0) : leave("n" + n, +n);
+};
+$("#map").onclick = () => show(map.hidden);
 function move(m) {
   S.m.push(m);
   draw(play(T, m));
