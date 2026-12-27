@@ -22,7 +22,8 @@
     "small enough to see all the way into",
     "the pool keeps nothing and misses nothing",
     "somewhere, two opposite points agree",
-    "the record is the part that stays honest"
+    "the record is the part that stays honest",
+    "the second song doesn’t sink the first"
   ];
 
   var FONT = "px Charter, 'Iowan Old Style', Palatino, Georgia, serif";
